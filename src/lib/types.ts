@@ -44,6 +44,7 @@ export type Restaurant = {
   class_booking_cutoff_minutes?: number;
   class_cancel_cutoff_minutes?: number;
   class_show_spots?: boolean;
+  class_fee_due_day?: number;
 };
 
 /** Alias for code that is not about restaurants. */
@@ -417,6 +418,8 @@ export type ClassBooking = {
   guest_lang: Lang;
   cancel_token: string;
   reminder_sent_at: string | null;
+  /** The fixed weekly place this booking came from, if any. */
+  enrollment_id?: string | null;
   created_at: string;
 };
 
@@ -427,6 +430,62 @@ export function classSettingsOf(business: Partial<Restaurant> | null | undefined
     bookingCutoffMinutes: business?.class_booking_cutoff_minutes ?? 0,
     cancelCutoffMinutes: business?.class_cancel_cutoff_minutes ?? 120,
     showSpots: business?.class_show_spots ?? true,
+    /** Monthly fees are overdue after this day of the month. */
+    feeDueDay: business?.class_fee_due_day ?? 8,
   };
 }
 export type ClassSettings = ReturnType<typeof classSettingsOf>;
+
+// ---------------------------------------------------------------------------
+// Classes back office (migration 0008): students, monthly fees, fixed places.
+// Never sent to the public API or the widget.
+// ---------------------------------------------------------------------------
+export type ClassPlan = {
+  id: string;
+  restaurant_id: string;
+  name: string;
+  price_cents: number;
+  active: boolean;
+  sort: number;
+  created_at: string;
+};
+
+export type ClassStudent = {
+  id: string;
+  restaurant_id: string;
+  name: string;
+  email: string;
+  phone: string;
+  /** "e:<email>" / "p:<digits>", the same key bookings are matched by. */
+  match_key: string | null;
+  plan_id: string | null;
+  /** Overrides the plan's price for this student. */
+  fee_cents: number | null;
+  member_since: string | null;
+  active: boolean;
+  notes: string | null;
+  created_at: string;
+};
+
+export type ClassPaymentMethod = 'cash' | 'mbway' | 'transfer' | 'card' | 'other';
+
+export type ClassPayment = {
+  id: string;
+  restaurant_id: string;
+  student_id: string;
+  /** First day of the month the fee is for. */
+  month: string;
+  amount_cents: number;
+  paid_on: string;
+  method: ClassPaymentMethod;
+  note: string | null;
+  created_at: string;
+};
+
+export type ClassEnrollment = {
+  id: string;
+  restaurant_id: string;
+  student_id: string;
+  schedule_id: string;
+  created_at: string;
+};

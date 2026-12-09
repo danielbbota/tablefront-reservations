@@ -14,6 +14,8 @@ import {
   Scissors,
   Settings,
   Users,
+  Wallet,
+  ChartColumn,
 } from 'lucide-react';
 
 const ICONS = {
@@ -28,6 +30,8 @@ const ICONS = {
   team: Users,
   classes: Dumbbell,
   students: GraduationCap,
+  fees: Wallet,
+  summary: ChartColumn,
 } as const;
 
 export type NavItem = {

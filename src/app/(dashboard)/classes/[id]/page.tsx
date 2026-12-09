@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { ArrowLeft, Clock, Mail, MapPin, Phone, Sparkles, User, Users } from 'lucide-react';
+import { ArrowLeft, Clock, Mail, MapPin, Phone, Repeat, Sparkles, User, Users, Wallet } from 'lucide-react';
 import { requireBusiness } from '@/lib/business';
 import {
   addStudent,
@@ -11,10 +11,21 @@ import {
   setSessionStatus,
   updateSession,
 } from '@/app/classes-actions';
-import { normalizeSlot } from '@/lib/availability';
+import { normalizeSlot, nowInTimezone } from '@/lib/availability';
 import { UUID_RE } from '@/lib/appointments/data';
+import { feeOf, overdueMonths, paidMonthsByStudent } from '@/lib/classes/fees';
+import { studentKey } from '@/lib/classes/logic';
 import { asLang, getT, LOCALE } from '@/lib/i18n';
-import type { ClassAttendance, ClassBooking, ClassSession, Staff } from '@/lib/types';
+import {
+  classSettingsOf,
+  type ClassAttendance,
+  type ClassBooking,
+  type ClassPayment,
+  type ClassPlan,
+  type ClassSession,
+  type ClassStudent,
+  type Staff,
+} from '@/lib/types';
 
 const input =
   'mt-1 w-full rounded-lg border border-linen bg-white px-3 py-2.5 text-sm text-espresso focus:border-caramel focus:outline-none focus:ring-2 focus:ring-caramel/30 disabled:bg-sand/60 disabled:text-espresso/60';
@@ -60,6 +71,57 @@ export default async function ClassSessionPage({
   if (!session) notFound();
 
   const bookings = bookingRows ?? [];
+
+  // Who these people are in the studio's records, and whether their monthly
+  // fee is late. Only the studio sees this; it changes nothing for the student.
+  const keys = [...new Set(bookings.map((b) => studentKey(b)).filter((k): k is string => !!k))];
+  const [{ data: studentRows }, { data: planRows }] = keys.length
+    ? await Promise.all([
+        supabase.from('class_students').select('*').in('match_key', keys).returns<ClassStudent[]>(),
+        supabase.from('class_plans').select('id, price_cents').returns<Pick<ClassPlan, 'id' | 'price_cents'>[]>(),
+      ])
+    : [{ data: [] as ClassStudent[] }, { data: [] as Pick<ClassPlan, 'id' | 'price_cents'>[] }];
+  const students = studentRows ?? [];
+  const { data: paymentRows } = students.length
+    ? await supabase
+        .from('class_payments')
+        .select('student_id, month')
+        .in('student_id', students.map((st) => st.id))
+        .returns<Pick<ClassPayment, 'student_id' | 'month'>[]>()
+    : { data: [] };
+  const planById = new Map((planRows ?? []).map((p) => [p.id, p]));
+  const paid = paidMonthsByStudent(paymentRows ?? []);
+  const today = nowInTimezone(business.timezone).date;
+  const { feeDueDay } = classSettingsOf(business);
+  const studentByKey = new Map(students.map((st) => [st.match_key, st]));
+  const recordOf = (b: ClassBooking) => studentByKey.get(studentKey(b) ?? '') ?? null;
+  const feeLate = (b: ClassBooking) => {
+    const st = recordOf(b);
+    return !!st && overdueMonths(st, feeOf(st, planById), paid.get(st.id) ?? new Set(), today, feeDueDay).length > 0;
+  };
+  const nameOf = (b: ClassBooking) => {
+    const st = recordOf(b);
+    return (
+      <>
+        {st ? (
+          <Link href={`/classes/students/${st.id}`} className="hover:text-terracotta hover:underline">
+            {b.guest_name}
+          </Link>
+        ) : (
+          b.guest_name
+        )}
+        {b.enrollment_id && (
+          <Repeat size={13} aria-label={t('fee.fixed.badge')} className="ml-1.5 inline translate-y-[-1px] text-espresso/40" />
+        )}
+        {feeLate(b) && (
+          <span className="ml-2 inline-flex translate-y-[-1px] items-center gap-1 rounded-md bg-wine/10 px-1.5 py-0.5 align-middle text-xs font-semibold text-wine">
+            <Wallet size={12} aria-hidden />
+            {t('fee.lateBadge')}
+          </span>
+        )}
+      </>
+    );
+  };
   const inClass = bookings.filter((b) => b.status === 'confirmed');
   const waiting = bookings.filter((b) => b.status === 'waitlisted');
   const staff = (staffRows ?? []).filter((s) => s.active || s.id === session.staff_id);
@@ -202,7 +264,7 @@ export default async function ClassSessionPage({
                     <div className="min-w-0">
                       <p className="font-medium text-espresso">
                         <span className="tabular mr-2 text-xs text-espresso/50">{i + 1}</span>
-                        {b.guest_name}
+                        {nameOf(b)}
                         {b.is_new && newBadge}
                       </p>
                       {contact(b)}
@@ -233,7 +295,7 @@ export default async function ClassSessionPage({
                     <div className="min-w-0">
                       <p className="font-medium text-espresso">
                         <span className="tabular mr-2 text-xs text-espresso/50">{i + 1}</span>
-                        {b.guest_name}
+                        {nameOf(b)}
                         {b.is_new && newBadge}
                       </p>
                       {contact(b)}

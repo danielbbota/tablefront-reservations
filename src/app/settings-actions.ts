@@ -59,14 +59,16 @@ export async function saveAppointmentsSettings(formData: FormData) {
     const horizon = Number(formData.get('classHorizon'));
     const bookingCutoff = Number(formData.get('classBookingCutoff'));
     const cancelCutoff = Number(formData.get('classCancelCutoff'));
+    const dueDay = Number(formData.get('classFeeDueDay') ?? 8);
     const whole = (n: number, min: number, max: number) => Number.isInteger(n) && n >= min && n <= max;
-    if (!whole(horizon, 1, 90) || !whole(bookingCutoff, 0, 1440) || !whole(cancelCutoff, 0, 10080))
+    if (!whole(horizon, 1, 90) || !whole(bookingCutoff, 0, 1440) || !whole(cancelCutoff, 0, 10080) || !whole(dueDay, 1, 28))
       fail(t('vset.cls.err.rules'));
     classRules = {
       class_horizon_days: horizon,
       class_booking_cutoff_minutes: bookingCutoff,
       class_cancel_cutoff_minutes: cancelCutoff,
       class_show_spots: formData.get('classShowSpots') === 'on',
+      class_fee_due_day: dueDay,
     };
   }
 

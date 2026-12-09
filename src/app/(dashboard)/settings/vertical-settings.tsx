@@ -258,6 +258,20 @@ export default async function VerticalSettings({
                 <input type="checkbox" name="classShowSpots" defaultChecked={rules.showSpots} className="tf-switch" />
                 {t('vset.cls.showSpots')}
               </label>
+              <div>
+                <label htmlFor="classFeeDueDay" className={label}>{t('vset.cls.feeDueDay')}</label>
+                <input
+                  id="classFeeDueDay"
+                  name="classFeeDueDay"
+                  type="number"
+                  min={1}
+                  max={28}
+                  required
+                  defaultValue={rules.feeDueDay}
+                  className={`${input} mt-1 w-32`}
+                />
+                <p className="mt-1 text-xs text-espresso/60">{t('vset.cls.feeDueDayHint')}</p>
+              </div>
             </div>
           </div>
         )}

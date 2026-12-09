@@ -267,6 +267,61 @@ export async function seedDemo(db) {
     }
   }
 
+  // Monthly fees (back office only): plans, who pays what, who has paid.
+  // Every booking above already created its student record.
+  const plan = async (name, price, sort) =>
+    (
+      await one(`insert into class_plans (restaurant_id, name, price_cents, sort) values ($1, $2, $3, $4) returning id`, [
+        studio, name, price, sort,
+      ])
+    ).id;
+  const p1x = await plan('1x por semana', 3000, 0);
+  const p2x = await plan('2x por semana', 4500, 1);
+  const livre = await plan('Livre trânsito', 6000, 2);
+  const firstOfMonth = (back) => {
+    const d = new Date();
+    return `${new Date(Date.UTC(d.getFullYear(), d.getMonth() - back, 1)).toISOString().slice(0, 10)}`;
+  };
+  const member = async (email, planId, fee, paidMonthsBack) => {
+    const st = await one(
+      `update class_students set plan_id = $3, fee_cents = $4, member_since = $5
+        where restaurant_id = $1 and email = $2 returning id`,
+      [studio, email, planId, fee, firstOfMonth(3)]
+    );
+    for (const back of paidMonthsBack) {
+      await db.query(
+        `insert into class_payments (restaurant_id, student_id, month, amount_cents, paid_on, method)
+         values ($1, $2, $3, $4, $5, $6)`,
+        [studio, st.id, firstOfMonth(back), fee ?? (planId === p1x ? 3000 : planId === p2x ? 4500 : 6000),
+         firstOfMonth(back), ['mbway', 'cash', 'transfer'][back % 3]]
+      );
+    }
+    return st.id;
+  };
+  const martaId = await member('marta@example.test', p2x, null, [3, 2, 1, 0]);
+  const pedroId = await member('pedro@example.test', livre, null, [3, 2, 1, 0]);
+  await member('joana@example.test', p2x, null, [3, 2, 1]);
+  await member('carla@example.test', p1x, 2500, [3, 2]);
+  await member('rita@example.test', p2x, null, [3, 2, 1]);
+
+  // Fixed weekly places: Marta in Monday's Pilates Mat, Pedro in every Treino Funcional.
+  const fixed = async (studentId, typeId, dow) => {
+    const rows = (
+      await db.query(
+        `select id from class_schedules where restaurant_id = $1 and class_type_id = $2 and ($3::int is null or day_of_week = $3)`,
+        [studio, typeId, dow]
+      )
+    ).rows;
+    for (const r of rows) {
+      await db.query(`insert into class_enrollments (restaurant_id, student_id, schedule_id) values ($1, $2, $3)`, [
+        studio, studentId, r.id,
+      ]);
+    }
+  };
+  await fixed(martaId, mat, 1);
+  await fixed(pedroId, funcional, null);
+  await db.query(`select ensure_class_sessions($1, $2, $3)`, [studio, day(0), day(30)]);
+
   // Private sessions use the appointments side of the same panel.
   const privateSession = async (name, minutes, price, sort) =>
     (
