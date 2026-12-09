@@ -4,10 +4,11 @@ import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { createServerSupabase } from '@/lib/supabase/server';
 import { asLang, getT, type TKey } from '@/lib/i18n';
-import type { OperatingHours, Restaurant } from '@/lib/types';
+import { businessTypeOf, type OperatingHours, type Restaurant } from '@/lib/types';
 
 /**
- * Settings for an appointments business: language, timezone, currency, the
+ * Settings for an appointments business (and a classes one, which adds its
+ * class booking rules): language, timezone, currency, the
  * booking grid and the opening hours professionals follow by default.
  * (Restaurants use saveSettings in actions.ts, stays saveStaysSettings.)
  */
@@ -52,6 +53,25 @@ export async function saveAppointmentsSettings(formData: FormData) {
     hours[String(d)] = { open, close, closed };
   }
 
+  // A classes business saves its class booking rules with the same form.
+  let classRules = {};
+  if (businessTypeOf(business) === 'classes') {
+    const horizon = Number(formData.get('classHorizon'));
+    const bookingCutoff = Number(formData.get('classBookingCutoff'));
+    const cancelCutoff = Number(formData.get('classCancelCutoff'));
+    const dueDay = Number(formData.get('classFeeDueDay') ?? 8);
+    const whole = (n: number, min: number, max: number) => Number.isInteger(n) && n >= min && n <= max;
+    if (!whole(horizon, 1, 90) || !whole(bookingCutoff, 0, 1440) || !whole(cancelCutoff, 0, 10080) || !whole(dueDay, 1, 28))
+      fail(t('vset.cls.err.rules'));
+    classRules = {
+      class_horizon_days: horizon,
+      class_booking_cutoff_minutes: bookingCutoff,
+      class_cancel_cutoff_minutes: cancelCutoff,
+      class_show_spots: formData.get('classShowSpots') === 'on',
+      class_fee_due_day: dueDay,
+    };
+  }
+
   const { error } = await supabase
     .from('restaurants')
     .update({
@@ -59,6 +79,7 @@ export async function saveAppointmentsSettings(formData: FormData) {
       currency,
       slot_interval_minutes: slotInterval,
       operating_hours: hours,
+      ...classRules,
       ...(timezone ? { timezone } : {}),
     })
     .eq('id', business.id);

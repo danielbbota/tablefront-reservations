@@ -6,7 +6,7 @@ import { horizonDate, isRealDate, loadDayContext, UUID_RE } from '@/lib/appointm
 import { availableSlots } from '@/lib/appointments/slots';
 import {
   APPOINTMENT_HORIZON_DAYS,
-  businessTypeOf,
+  hasAppointments,
   type Restaurant,
   type Service,
 } from '@/lib/types';
@@ -39,7 +39,7 @@ export async function GET(req: NextRequest) {
     .select('*')
     .eq('id', businessId)
     .single<Restaurant>();
-  if (!business || businessTypeOf(business) !== 'appointments') {
+  if (!business || !hasAppointments(business)) {
     return corsJson({ error: 'Business not found' }, 404);
   }
 

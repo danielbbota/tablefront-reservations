@@ -23,14 +23,14 @@ const backend = await startLocalSupabase({
 });
 
 // A stand-in for a customer's own website: another origin, plain HTML, the
-// two-line embed snippet. ?b=restaurant|stays|appointments picks the business.
+// two-line embed snippet. ?b=restaurant|stays|appointments|classes picks the business.
 backend.route(async (req, url, res) => {
   if (url.pathname !== '/demo') return false;
-  const kind = ['restaurant', 'stays', 'appointments'].includes(url.searchParams.get('b'))
+  const kind = ['restaurant', 'stays', 'appointments', 'classes'].includes(url.searchParams.get('b'))
     ? url.searchParams.get('b')
     : 'stays';
   const lang = /^(en|pt|de|fr)$/.test(url.searchParams.get('lang') ?? '') ? url.searchParams.get('lang') : '';
-  const links = ['restaurant', 'stays', 'appointments']
+  const links = ['restaurant', 'stays', 'appointments', 'classes']
     .map((k) => `<a href="/demo?b=${k}"${k === kind ? ' aria-current="page"' : ''}>${k}</a>`)
     .join(' · ');
   res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
@@ -64,7 +64,7 @@ backend.route(async (req, url, res) => {
 console.log(`
   Local database ready at ${backend.url} (in memory, reseeded on every start)
   Dashboard:   ${appUrl}
-  Widget demo: ${backend.url}/demo?b=stays   (also b=appointments, b=restaurant)
+  Widget demo: ${backend.url}/demo?b=stays   (also b=appointments, b=classes, b=restaurant)
   Logins:      ${Object.values(DEMO_LOGINS).join(', ')}
   Password:    see DEMO_PASSWORD in scripts/local/seed.mjs (${DEMO_PASSWORD.length} characters)
 `);

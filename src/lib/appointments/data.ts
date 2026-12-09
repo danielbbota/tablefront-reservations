@@ -1,6 +1,6 @@
 import 'server-only';
 import type { SupabaseClient } from '@supabase/supabase-js';
-import type { Appointment, Staff, StaffService, StaffTimeOff } from '../types';
+import type { Appointment, ClassSession, Staff, StaffService, StaffTimeOff } from '../types';
 
 export type DayContext = {
   staff: Staff[];
@@ -19,7 +19,7 @@ export async function loadDayContext(
   businessId: string,
   date: string
 ): Promise<DayContext> {
-  const [{ data: staff }, { data: staffServices }, { data: appointments }, { data: timeOff }] =
+  const [{ data: staff }, { data: staffServices }, { data: appointments }, { data: timeOff }, classes] =
     await Promise.all([
       supabase
         .from('staff')
@@ -46,13 +46,45 @@ export async function loadDayContext(
         .eq('restaurant_id', businessId)
         .eq('date', date)
         .returns<StaffTimeOff[]>(),
+      loadTeachingTime(supabase, businessId, date),
     ]);
   return {
     staff: staff ?? [],
     staffServices: staffServices ?? [],
     appointments: appointments ?? [],
-    timeOff: timeOff ?? [],
+    timeOff: [...(timeOff ?? []), ...classes],
   };
+}
+
+/**
+ * A teacher giving a group class cannot take a one-to-one appointment at the
+ * same time: each scheduled class of the day becomes a block of busy time,
+ * in the same shape as time off. Empty for businesses without classes (and on
+ * a database that has not run migration 0007: the query just returns nothing).
+ */
+export async function loadTeachingTime(
+  supabase: SupabaseClient,
+  businessId: string,
+  date: string
+): Promise<StaffTimeOff[]> {
+  const { data } = await supabase
+    .from('class_sessions')
+    .select('*')
+    .eq('restaurant_id', businessId)
+    .eq('date', date)
+    .eq('status', 'scheduled')
+    .returns<ClassSession[]>();
+  return (data ?? [])
+    .filter((s) => s.staff_id)
+    .map((s) => ({
+      id: s.id,
+      restaurant_id: s.restaurant_id,
+      staff_id: s.staff_id!,
+      date: s.date,
+      start_time: s.start_time,
+      end_time: s.end_time,
+      reason: s.class_name,
+    }));
 }
 
 export const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;

@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 
-type Product = 'restaurant' | 'stays' | 'appointments';
+type Product = 'restaurant' | 'stays' | 'appointments' | 'classes';
 
 type CreateResult = {
   restaurant: { id: string; name: string; slug: string };
@@ -99,6 +99,7 @@ export default function AdminPage() {
               <option value="restaurant">Restaurant / bar — table reservations</option>
               <option value="stays">Stays — hotel, guesthouse, Airbnb</option>
               <option value="appointments">Appointments — clinic, barber, salon</option>
+              <option value="classes">Classes — studio, gym (group classes + private sessions)</option>
             </select>
           </div>
           <div className="grid grid-cols-2 gap-4">

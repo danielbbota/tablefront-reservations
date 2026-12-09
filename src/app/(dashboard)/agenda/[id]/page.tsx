@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { ArrowLeft } from 'lucide-react';
-import { requireBusiness } from '@/lib/business';
+import { APPOINTMENT_PRODUCTS, requireBusiness } from '@/lib/business';
 import { setAppointmentStatus, updateAppointment } from '@/app/appointments-actions';
 import { normalizeSlot } from '@/lib/availability';
 import { UUID_RE } from '@/lib/appointments/data';
@@ -20,7 +20,7 @@ export default async function EditAppointmentPage({
 }) {
   const { id } = await params;
   const { error } = await searchParams;
-  const { supabase, business } = await requireBusiness('appointments');
+  const { supabase, business } = await requireBusiness(APPOINTMENT_PRODUCTS);
   if (!UUID_RE.test(id)) notFound();
   const lang = asLang(business.language);
   const t = getT(lang);

@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { Users } from 'lucide-react';
-import { requireBusiness } from '@/lib/business';
+import { APPOINTMENT_PRODUCTS, requireBusiness } from '@/lib/business';
 import { saveStaff } from '@/app/appointments-actions';
 import { asLang, getT } from '@/lib/i18n';
 import type { Service, Staff, StaffService } from '@/lib/types';
@@ -18,7 +18,7 @@ export default async function TeamPage({
   searchParams: Promise<{ error?: string; saved?: string; deleted?: string; deactivated?: string }>;
 }) {
   const { error, saved, deleted, deactivated } = await searchParams;
-  const { supabase, business } = await requireBusiness('appointments');
+  const { supabase, business } = await requireBusiness(APPOINTMENT_PRODUCTS);
   const t = getT(asLang(business.language));
 
   const [{ data: staff }, { data: services }, { data: links }] = await Promise.all([

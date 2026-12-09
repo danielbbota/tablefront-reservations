@@ -22,8 +22,8 @@ const DEFAULT_APPOINTMENT_HOURS: OperatingHours = Object.fromEntries(
 
 /**
  * POST /api/admin/restaurants — admin-only (x-admin-secret header).
- * Creates the business (a restaurant unless `businessType` says "stays" or
- * "appointments"), the owner auth user + owners row, and returns the embed
+ * Creates the business (a restaurant unless `businessType` says "stays",
+ * "appointments" or "classes"), the owner auth user + owners row, and returns the embed
  * snippet and login credentials.
  */
 export async function POST(req: NextRequest) {
@@ -82,7 +82,9 @@ export async function POST(req: NextRequest) {
       default_max_covers: defaultMaxCovers,
       operating_hours:
         body.operatingHours ??
-        (businessType === 'appointments' ? DEFAULT_APPOINTMENT_HOURS : DEFAULT_HOURS),
+        (businessType === 'appointments' || businessType === 'classes'
+          ? DEFAULT_APPOINTMENT_HOURS
+          : DEFAULT_HOURS),
       // Only sent for the new products, so creating a restaurant keeps working
       // on a database that has not run migration 0006 yet.
       ...(businessType !== 'restaurant' ? { business_type: businessType } : {}),

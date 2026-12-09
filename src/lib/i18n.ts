@@ -2,6 +2,7 @@ import type { Lang } from './types';
 import { sharedDict } from './i18n-shared';
 import { staysDict } from './i18n-stays';
 import { appointmentsDict } from './i18n-appointments';
+import { classesDict } from './i18n-classes';
 import { serviceDict } from './i18n-service';
 
 export const LANGS: Record<Lang, string> = {
@@ -649,14 +650,14 @@ const baseDict = {
 /**
  * Every string, per language: the restaurant product above plus the strings
  * shared by all products (i18n-shared.ts) and the ones for stays and
- * appointments (i18n-stays.ts, i18n-appointments.ts), and the restaurant
- * service tools (i18n-service.ts).
+ * appointments and group classes (i18n-stays.ts, i18n-appointments.ts,
+ * i18n-classes.ts).
  */
 const dict = {
-  en: { ...baseDict.en, ...sharedDict.en, ...staysDict.en, ...appointmentsDict.en, ...serviceDict.en },
-  pt: { ...baseDict.pt, ...sharedDict.pt, ...staysDict.pt, ...appointmentsDict.pt, ...serviceDict.pt },
-  de: { ...baseDict.de, ...sharedDict.de, ...staysDict.de, ...appointmentsDict.de, ...serviceDict.de },
-  fr: { ...baseDict.fr, ...sharedDict.fr, ...staysDict.fr, ...appointmentsDict.fr, ...serviceDict.fr },
+  en: { ...baseDict.en, ...sharedDict.en, ...staysDict.en, ...appointmentsDict.en, ...classesDict.en, ...serviceDict.en },
+  pt: { ...baseDict.pt, ...sharedDict.pt, ...staysDict.pt, ...appointmentsDict.pt, ...classesDict.pt, ...serviceDict.pt },
+  de: { ...baseDict.de, ...sharedDict.de, ...staysDict.de, ...appointmentsDict.de, ...classesDict.de, ...serviceDict.de },
+  fr: { ...baseDict.fr, ...sharedDict.fr, ...staysDict.fr, ...appointmentsDict.fr, ...classesDict.fr, ...serviceDict.fr },
 } as const;
 
 export type TKey = keyof (typeof dict)['en'];

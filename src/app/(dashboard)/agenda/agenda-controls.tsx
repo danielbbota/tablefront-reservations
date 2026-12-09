@@ -12,8 +12,11 @@ import { ChevronLeft, ChevronRight } from 'lucide-react';
 export default function AgendaControls({
   date,
   labels,
+  base = '/agenda',
 }: {
   date: string;
+  /** The page these controls navigate (the classes timetable reuses them). */
+  base?: string;
   labels: { today: string; previous: string; next: string; pick: string };
 }) {
   const router = useRouter();
@@ -26,7 +29,7 @@ export default function AgendaControls({
   function shift(days: number) {
     const d = new Date(date + 'T00:00:00Z');
     d.setUTCDate(d.getUTCDate() + days);
-    router.push(`/agenda?date=${d.toISOString().slice(0, 10)}`);
+    router.push(`${base}?date=${d.toISOString().slice(0, 10)}`);
   }
 
   const btn =
@@ -41,7 +44,7 @@ export default function AgendaControls({
         type="date"
         value={date}
         aria-label={labels.pick}
-        onChange={(e) => e.target.value && router.push(`/agenda?date=${e.target.value}`)}
+        onChange={(e) => e.target.value && router.push(`${base}?date=${e.target.value}`)}
         className="min-h-11 rounded-lg border border-linen bg-white px-3 py-2 text-sm text-espresso focus:border-caramel focus:outline-none focus:ring-2 focus:ring-caramel/30"
       />
       <button type="button" onClick={() => shift(1)} aria-label={labels.next} className={btn}>
@@ -49,7 +52,7 @@ export default function AgendaControls({
       </button>
       <button
         type="button"
-        onClick={() => router.push('/agenda')}
+        onClick={() => router.push(base)}
         className="min-h-11 rounded-lg bg-caramel px-4 py-2 text-sm font-semibold text-espresso transition hover:bg-terracotta hover:text-cream active:scale-95"
       >
         {labels.today}
