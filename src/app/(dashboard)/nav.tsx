@@ -7,11 +7,15 @@ import {
   CalendarDays,
   CalendarRange,
   ClipboardList,
+  Dumbbell,
+  GraduationCap,
   Map,
   Plus,
   Scissors,
   Settings,
   Users,
+  Wallet,
+  ChartColumn,
 } from 'lucide-react';
 
 const ICONS = {
@@ -24,6 +28,10 @@ const ICONS = {
   units: BedDouble,
   services: Scissors,
   team: Users,
+  classes: Dumbbell,
+  students: GraduationCap,
+  fees: Wallet,
+  summary: ChartColumn,
 } as const;
 
 export type NavItem = {

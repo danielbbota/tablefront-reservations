@@ -4,7 +4,7 @@ import { createAdminClient } from '@/lib/supabase/admin';
 import { corsJson, corsPreflight } from '@/lib/cors';
 import { getPaymentSetup, paymentTerms } from '@/lib/payments/checkout';
 import {
-  businessTypeOf,
+  hasAppointments,
   currencyOf,
   type Restaurant,
   type Service,
@@ -31,7 +31,7 @@ export async function GET(req: NextRequest) {
     .select('*')
     .eq('id', businessId)
     .single<Restaurant>();
-  if (!business || businessTypeOf(business) !== 'appointments') {
+  if (!business || !hasAppointments(business)) {
     return corsJson({ error: 'Business not found' }, 404);
   }
 

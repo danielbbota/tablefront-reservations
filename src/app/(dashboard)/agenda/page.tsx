@@ -1,9 +1,9 @@
 import Link from 'next/link';
 import { CalendarX2, Pencil, Plus } from 'lucide-react';
-import { requireBusiness } from '@/lib/business';
+import { APPOINTMENT_PRODUCTS, requireBusiness } from '@/lib/business';
 import { setAppointmentServiceStatus } from '@/app/appointments-actions';
 import { normalizeSlot, nowInTimezone, toHHMM, toMinutes } from '@/lib/availability';
-import { isRealDate } from '@/lib/appointments/data';
+import { isRealDate, loadTeachingTime } from '@/lib/appointments/data';
 import { isLiveAppointment, workingWindow } from '@/lib/appointments/slots';
 import { asLang, getT, LOCALE } from '@/lib/i18n';
 import { formatMoney } from '@/lib/money';
@@ -48,7 +48,7 @@ export default async function AgendaPage({
   searchParams: Promise<{ date?: string; error?: string }>;
 }) {
   const { date: dateParam, error } = await searchParams;
-  const { supabase, business } = await requireBusiness('appointments');
+  const { supabase, business } = await requireBusiness(APPOINTMENT_PRODUCTS);
   const lang = asLang(business.language);
   const t = getT(lang);
   const currency = currencyOf(business);
@@ -59,7 +59,7 @@ export default async function AgendaPage({
   const weekStart = addDays(date, -3);
   const weekEnd = addDays(date, 3);
 
-  const [{ data: staffRows }, { data: dayRows }, { data: weekRows }, { data: offRows }, { count: serviceCount }] =
+  const [{ data: staffRows }, { data: dayRows }, { data: weekRows }, { data: offRows }, { count: serviceCount }, teaching] =
     await Promise.all([
       supabase.from('staff').select('*').order('sort').order('name').returns<Staff[]>(),
       supabase
@@ -77,13 +77,15 @@ export default async function AgendaPage({
         .returns<Pick<Appointment, 'date'>[]>(),
       supabase.from('staff_time_off').select('*').eq('date', date).returns<StaffTimeOff[]>(),
       supabase.from('services').select('id', { count: 'exact', head: true }),
+      // Group classes the team teaches today show up as blocked time.
+      loadTeachingTime(supabase, business.id, date),
     ]);
 
   const now = new Date();
   const staff = staffRows ?? [];
   const live = (dayRows ?? []).filter((a) => isLiveAppointment(a, now));
   const cancelled = (dayRows ?? []).filter((a) => a.status === 'cancelled');
-  const timeOff = offRows ?? [];
+  const timeOff = [...(offRows ?? []), ...teaching];
 
   // One column per active professional, plus anyone inactive who still has
   // an appointment on this day.

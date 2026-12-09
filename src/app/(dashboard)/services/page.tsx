@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { Clock, Scissors } from 'lucide-react';
-import { requireBusiness } from '@/lib/business';
+import { APPOINTMENT_PRODUCTS, requireBusiness } from '@/lib/business';
 import { deleteService, saveService } from '@/app/appointments-actions';
 import { asLang, getT } from '@/lib/i18n';
 import { formatMoney, moneyInput } from '@/lib/money';
@@ -16,7 +16,7 @@ export default async function ServicesPage({
   searchParams: Promise<{ error?: string; saved?: string; deleted?: string; edit?: string }>;
 }) {
   const { error, saved, deleted, edit } = await searchParams;
-  const { supabase, business } = await requireBusiness('appointments');
+  const { supabase, business } = await requireBusiness(APPOINTMENT_PRODUCTS);
   const lang = asLang(business.language);
   const t = getT(lang);
   const currency = currencyOf(business);

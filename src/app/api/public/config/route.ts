@@ -9,6 +9,7 @@ import {
   STAY_HORIZON_DAYS,
   STAY_MAX_NIGHTS,
   businessTypeOf,
+  classSettingsOf,
   currencyOf,
   type Restaurant,
 } from '@/lib/types';
@@ -57,6 +58,22 @@ export async function GET(req: NextRequest) {
       maxNights: STAY_MAX_NIGHTS,
       checkInTime: (restaurant.check_in_time ?? '15:00').slice(0, 5),
       checkOutTime: (restaurant.check_out_time ?? '11:00').slice(0, 5),
+    });
+  }
+  if (businessType === 'classes') {
+    // Private sessions are offered next to the classes once a service exists.
+    const { count } = await supabase
+      .from('services')
+      .select('id', { count: 'exact', head: true })
+      .eq('restaurant_id', restaurant.id)
+      .eq('active', true);
+    const rules = classSettingsOf(restaurant);
+    return corsJson({
+      ...base,
+      horizonDays: rules.horizonDays,
+      showSpots: rules.showSpots,
+      privateSessions: (count ?? 0) > 0,
+      privateHorizonDays: APPOINTMENT_HORIZON_DAYS,
     });
   }
   if (businessType === 'appointments') {

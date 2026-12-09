@@ -17,7 +17,7 @@ import { getPaymentSetup, paymentTerms, startCheckout } from '@/lib/payments/che
 import { asLang } from '@/lib/i18n';
 import {
   APPOINTMENT_HORIZON_DAYS,
-  businessTypeOf,
+  hasAppointments,
   currencyOf,
   type Appointment,
   type Restaurant,
@@ -80,7 +80,7 @@ export async function POST(req: NextRequest) {
     .select('*')
     .eq('id', businessId)
     .single<Restaurant>();
-  if (!business || businessTypeOf(business) !== 'appointments') {
+  if (!business || !hasAppointments(business)) {
     return corsJson({ error: 'Business not found' }, 404);
   }
 

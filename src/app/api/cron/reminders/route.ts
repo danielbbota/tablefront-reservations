@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from 'next/server';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { nowInTimezone } from '@/lib/availability';
 import { sendAppointmentReminder } from '@/lib/appointments/email';
+import { ensureUpcomingSessions } from '@/lib/classes/data';
+import { sendClassReminder } from '@/lib/classes/email';
 import { sendGuestReminder } from '@/lib/email';
 import { sendStayReminder } from '@/lib/stays/email';
 import { runChannelHousekeeping } from '@/lib/stays/housekeeping';
@@ -9,6 +11,8 @@ import {
   businessTypeOf,
   type Appointment,
   type Booking,
+  type ClassBooking,
+  type ClassSession,
   type Restaurant,
   type Staff,
   type StayReservation,
@@ -27,7 +31,7 @@ function addDays(date: string, days: number): string {
  * GET /api/cron/reminders — invoked daily by Vercel Cron (vercel.json).
  * Sends each guest a reminder (in their own language, with the cancel link)
  * for tomorrow's confirmed bookings, once per booking: restaurant tables,
- * stays arriving tomorrow and appointments tomorrow.
+ * stays arriving tomorrow, appointments tomorrow and group classes tomorrow.
  */
 export async function GET(req: NextRequest) {
   if (req.headers.get('authorization') !== `Bearer ${process.env.CRON_SECRET}`) {
@@ -54,10 +58,15 @@ export async function GET(req: NextRequest) {
       failures.push(...r.failures);
       continue;
     }
-    if (type === 'appointments') {
+    if (type === 'appointments' || type === 'classes') {
       const r = await remindAppointments(supabase, restaurant, tomorrow);
       sent += r.sent;
       failures.push(...r.failures);
+      if (type === 'classes') {
+        const c = await remindClasses(supabase, restaurant, tomorrow);
+        sent += c.sent;
+        failures.push(...c.failures);
+      }
       continue;
     }
 
@@ -184,6 +193,66 @@ async function remindAppointments(supabase: Admin, business: Restaurant, tomorro
     } catch (err) {
       out.failures.push(appt.id);
       console.error('[cron/reminders] failed for appointment', appt.id, err);
+    }
+  }
+  return out;
+}
+
+/**
+ * Students with a confirmed place in one of tomorrow's classes. The same run
+ * keeps the weekly timetable turned into sessions for the weeks ahead, so the
+ * website shows upcoming classes even if nobody opened the dashboard.
+ */
+async function remindClasses(supabase: Admin, business: Restaurant, tomorrow: string): Promise<Outcome> {
+  const out: Outcome = { sent: 0, failures: [] };
+  await ensureUpcomingSessions(business);
+
+  const [{ data: sessions }, { data: staff }] = await Promise.all([
+    supabase
+      .from('class_sessions')
+      .select('*')
+      .eq('restaurant_id', business.id)
+      .eq('date', tomorrow)
+      .eq('status', 'scheduled')
+      .returns<ClassSession[]>(),
+    supabase
+      .from('staff')
+      .select('id, name')
+      .eq('restaurant_id', business.id)
+      .returns<Pick<Staff, 'id' | 'name'>[]>(),
+  ]);
+  if (!sessions?.length) return out;
+  const sessionById = new Map(sessions.map((s) => [s.id, s]));
+  const staffName = new Map((staff ?? []).map((s) => [s.id, s.name]));
+
+  const { data: bookings } = await supabase
+    .from('class_bookings')
+    .select('*')
+    .eq('restaurant_id', business.id)
+    .in('session_id', sessions.map((s) => s.id))
+    .eq('status', 'confirmed')
+    .neq('guest_email', '')
+    .is('reminder_sent_at', null)
+    .returns<ClassBooking[]>();
+
+  for (const booking of bookings ?? []) {
+    const session = sessionById.get(booking.session_id);
+    if (!session) continue;
+    // Mark first so a retried cron run can't double-email a student.
+    const { data: claimed } = await supabase
+      .from('class_bookings')
+      .update({ reminder_sent_at: new Date().toISOString() })
+      .eq('id', booking.id)
+      .is('reminder_sent_at', null)
+      .select('id')
+      .maybeSingle();
+    if (!claimed) continue;
+    try {
+      await sendClassReminder(business, session, booking, session.staff_id ? staffName.get(session.staff_id) : null);
+      out.sent++;
+    } catch (err) {
+      out.failures.push(booking.id);
+      console.error('[cron/reminders] failed for class booking', booking.id, err);
     }
   }
   return out;

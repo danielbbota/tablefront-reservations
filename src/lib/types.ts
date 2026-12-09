@@ -10,8 +10,8 @@ export type OperatingHours = Record<string, DayHours>;
 export type Lang = 'en' | 'pt' | 'de' | 'fr';
 
 /** The product a business is on. Decided at onboarding (migration 0006). */
-export type BusinessType = 'restaurant' | 'stays' | 'appointments';
-export const BUSINESS_TYPES: BusinessType[] = ['restaurant', 'stays', 'appointments'];
+export type BusinessType = 'restaurant' | 'stays' | 'appointments' | 'classes';
+export const BUSINESS_TYPES: BusinessType[] = ['restaurant', 'stays', 'appointments', 'classes'];
 
 export type PaymentMode = 'none' | 'deposit' | 'full';
 
@@ -39,6 +39,12 @@ export type Restaurant = {
   deposit_percent?: number;
   check_in_time?: string; // HH:MM:SS
   check_out_time?: string;
+  // Group classes (migration 0007).
+  class_horizon_days?: number;
+  class_booking_cutoff_minutes?: number;
+  class_cancel_cutoff_minutes?: number;
+  class_show_spots?: boolean;
+  class_fee_due_day?: number;
 };
 
 /** Alias for code that is not about restaurants. */
@@ -46,7 +52,17 @@ export type Business = Restaurant;
 
 export function businessTypeOf(business: Pick<Restaurant, 'business_type'> | null | undefined): BusinessType {
   const t = business?.business_type;
-  return t === 'stays' || t === 'appointments' ? t : 'restaurant';
+  return t === 'stays' || t === 'appointments' || t === 'classes' ? t : 'restaurant';
+}
+
+/**
+ * Does this business take one-to-one appointments? The appointments product
+ * does, and so does a classes business (private sessions next to its group
+ * classes, with the same team).
+ */
+export function hasAppointments(business: Pick<Restaurant, 'business_type'> | null | undefined): boolean {
+  const t = businessTypeOf(business);
+  return t === 'appointments' || t === 'classes';
 }
 
 export function currencyOf(business: Pick<Restaurant, 'currency'> | null | undefined): string {
@@ -329,3 +345,147 @@ export type Appointment = {
 };
 
 export const APPOINTMENT_HORIZON_DAYS = 90;
+
+// ---------------------------------------------------------------------------
+// Group classes
+// ---------------------------------------------------------------------------
+
+export type ClassType = {
+  id: string;
+  restaurant_id: string;
+  name: string;
+  description: string | null;
+  level: string | null;
+  duration_minutes: number;
+  capacity: number;
+  color: string;
+  active: boolean;
+  sort: number;
+};
+
+/** One weekly slot of the timetable. */
+export type ClassSchedule = {
+  id: string;
+  restaurant_id: string;
+  class_type_id: string;
+  staff_id: string | null;
+  day_of_week: number; // 0 = Sunday
+  start_time: string; // HH:MM:SS
+  /** null = the class type's capacity. */
+  capacity: number | null;
+  location: string | null;
+  start_date: string;
+  end_date: string | null; // inclusive
+  active: boolean;
+};
+
+export type ClassSessionStatus = 'scheduled' | 'cancelled';
+
+/** One concrete class on one date. */
+export type ClassSession = {
+  id: string;
+  restaurant_id: string;
+  class_type_id: string | null;
+  schedule_id: string | null;
+  staff_id: string | null;
+  date: string;
+  start_time: string;
+  end_time: string;
+  capacity: number;
+  class_name: string;
+  color: string;
+  location: string | null;
+  notes: string | null;
+  status: ClassSessionStatus;
+};
+
+export type ClassBookingStatus = 'confirmed' | 'waitlisted' | 'cancelled';
+export type ClassAttendance = 'attended' | 'no_show';
+
+export type ClassBooking = {
+  id: string;
+  restaurant_id: string;
+  session_id: string;
+  guest_name: string;
+  guest_phone: string;
+  guest_email: string;
+  notes: string | null;
+  status: ClassBookingStatus;
+  source: 'widget' | 'manual';
+  attendance: ClassAttendance | null;
+  is_new: boolean;
+  promoted_at: string | null;
+  guest_lang: Lang;
+  cancel_token: string;
+  reminder_sent_at: string | null;
+  /** The fixed weekly place this booking came from, if any. */
+  enrollment_id?: string | null;
+  created_at: string;
+};
+
+/** Booking rules of a classes business, with the defaults of migration 0007. */
+export function classSettingsOf(business: Partial<Restaurant> | null | undefined) {
+  return {
+    horizonDays: business?.class_horizon_days ?? 14,
+    bookingCutoffMinutes: business?.class_booking_cutoff_minutes ?? 0,
+    cancelCutoffMinutes: business?.class_cancel_cutoff_minutes ?? 120,
+    showSpots: business?.class_show_spots ?? true,
+    /** Monthly fees are overdue after this day of the month. */
+    feeDueDay: business?.class_fee_due_day ?? 8,
+  };
+}
+export type ClassSettings = ReturnType<typeof classSettingsOf>;
+
+// ---------------------------------------------------------------------------
+// Classes back office (migration 0008): students, monthly fees, fixed places.
+// Never sent to the public API or the widget.
+// ---------------------------------------------------------------------------
+export type ClassPlan = {
+  id: string;
+  restaurant_id: string;
+  name: string;
+  price_cents: number;
+  active: boolean;
+  sort: number;
+  created_at: string;
+};
+
+export type ClassStudent = {
+  id: string;
+  restaurant_id: string;
+  name: string;
+  email: string;
+  phone: string;
+  /** "e:<email>" / "p:<digits>", the same key bookings are matched by. */
+  match_key: string | null;
+  plan_id: string | null;
+  /** Overrides the plan's price for this student. */
+  fee_cents: number | null;
+  member_since: string | null;
+  active: boolean;
+  notes: string | null;
+  created_at: string;
+};
+
+export type ClassPaymentMethod = 'cash' | 'mbway' | 'transfer' | 'card' | 'other';
+
+export type ClassPayment = {
+  id: string;
+  restaurant_id: string;
+  student_id: string;
+  /** First day of the month the fee is for. */
+  month: string;
+  amount_cents: number;
+  paid_on: string;
+  method: ClassPaymentMethod;
+  note: string | null;
+  created_at: string;
+};
+
+export type ClassEnrollment = {
+  id: string;
+  restaurant_id: string;
+  student_id: string;
+  schedule_id: string;
+  created_at: string;
+};

@@ -1,4 +1,4 @@
-import { Clock, Code2, CreditCard, Globe, MapPin } from 'lucide-react';
+import { Clock, Code2, CreditCard, Globe, MapPin, Users } from 'lucide-react';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import CopyButton from '@/components/copy-button';
 import { createAdminClient } from '@/lib/supabase/admin';
@@ -8,7 +8,14 @@ import { paymentsConfigured } from '@/lib/payments/stripe';
 import { connectStripe, savePaymentSettings } from '@/app/payment-actions';
 import { saveAppointmentsSettings } from '@/app/settings-actions';
 import { saveStaysSettings } from '@/app/stays-actions';
-import { businessTypeOf, currencyOf, type PaymentAccount, type Restaurant } from '@/lib/types';
+import {
+  businessTypeOf,
+  classSettingsOf,
+  currencyOf,
+  hasAppointments,
+  type PaymentAccount,
+  type Restaurant,
+} from '@/lib/types';
 
 const input =
   'rounded-lg border border-linen bg-white px-2.5 py-2 text-sm text-espresso focus:border-caramel focus:outline-none focus:ring-2 focus:ring-caramel/30';
@@ -20,7 +27,7 @@ const primary =
 /** Two-decimal currencies only: amounts are stored in cents. */
 const CURRENCIES = ['EUR', 'GBP', 'CHF', 'USD', 'SEK', 'NOK', 'DKK', 'PLN', 'CZK', 'BRL'];
 
-/** Settings for stays and appointments businesses (restaurants keep their own page). */
+/** Settings for stays, appointments and classes businesses (restaurants keep their own page). */
 export default async function VerticalSettings({
   supabase,
   business,
@@ -31,6 +38,11 @@ export default async function VerticalSettings({
   params: { error?: string; saved?: string; paysaved?: string; stripe?: string };
 }) {
   const type = businessTypeOf(business);
+  // A classes business has everything an appointments one has (for its
+  // private sessions), plus the rules for booking a class.
+  const appts = hasAppointments(business);
+  const classes = type === 'classes';
+  const rules = classSettingsOf(business);
   const lang = asLang(business.language);
   const t = getT(lang);
   const currency = currencyOf(business);
@@ -58,7 +70,8 @@ export default async function VerticalSettings({
       <div>
         <h1 className="font-serif text-2xl font-semibold text-espresso">{t('settings.title')}</h1>
         <p className="mt-1.5 text-sm text-espresso/60">
-          {t(type === 'stays' ? 'stay.settings.subtitle' : 'vset.appts.subtitle')} {business.name}.
+          {t(type === 'stays' ? 'stay.settings.subtitle' : classes ? 'vset.cls.subtitle' : 'vset.appts.subtitle')}{' '}
+          {business.name}.
         </p>
       </div>
 
@@ -115,7 +128,7 @@ export default async function VerticalSettings({
               ))}
             </select>
           </div>
-          {type === 'appointments' && (
+          {appts && (
             <div>
               <label htmlFor="slotInterval" className={label}>{t('vset.appts.slotInterval')}</label>
               <input
@@ -159,7 +172,7 @@ export default async function VerticalSettings({
           </div>
         )}
 
-        {type === 'appointments' && (
+        {appts && (
           <div>
             <h2 className="flex items-center gap-1.5 text-sm font-semibold text-espresso">
               <Clock size={14} aria-hidden className="text-caramel" />
@@ -192,9 +205,82 @@ export default async function VerticalSettings({
           </div>
         )}
 
+        {classes && (
+          <div>
+            <p className="text-xs text-espresso/60">{t('vset.cls.privateHint')}</p>
+            <h2 className="mt-6 flex items-center gap-1.5 text-sm font-semibold text-espresso">
+              <Users size={14} aria-hidden className="text-caramel" />
+              {t('vset.cls.rulesTitle')}
+            </h2>
+            <div className="mt-4 space-y-4">
+              <div>
+                <label htmlFor="classHorizon" className={label}>{t('vset.cls.horizon')}</label>
+                <input
+                  id="classHorizon"
+                  name="classHorizon"
+                  type="number"
+                  min={1}
+                  max={90}
+                  required
+                  defaultValue={rules.horizonDays}
+                  className={`${input} mt-1 w-32`}
+                />
+              </div>
+              <div>
+                <label htmlFor="classBookingCutoff" className={label}>{t('vset.cls.bookingCutoff')}</label>
+                <input
+                  id="classBookingCutoff"
+                  name="classBookingCutoff"
+                  type="number"
+                  min={0}
+                  max={1440}
+                  step={5}
+                  required
+                  defaultValue={rules.bookingCutoffMinutes}
+                  className={`${input} mt-1 w-32`}
+                />
+              </div>
+              <div>
+                <label htmlFor="classCancelCutoff" className={label}>{t('vset.cls.cancelCutoff')}</label>
+                <input
+                  id="classCancelCutoff"
+                  name="classCancelCutoff"
+                  type="number"
+                  min={0}
+                  max={10080}
+                  step={5}
+                  required
+                  defaultValue={rules.cancelCutoffMinutes}
+                  className={`${input} mt-1 w-32`}
+                />
+              </div>
+              <label className="flex items-center gap-2.5 text-sm text-espresso">
+                <input type="checkbox" name="classShowSpots" defaultChecked={rules.showSpots} className="tf-switch" />
+                {t('vset.cls.showSpots')}
+              </label>
+              <div>
+                <label htmlFor="classFeeDueDay" className={label}>{t('vset.cls.feeDueDay')}</label>
+                <input
+                  id="classFeeDueDay"
+                  name="classFeeDueDay"
+                  type="number"
+                  min={1}
+                  max={28}
+                  required
+                  defaultValue={rules.feeDueDay}
+                  className={`${input} mt-1 w-32`}
+                />
+                <p className="mt-1 text-xs text-espresso/60">{t('vset.cls.feeDueDayHint')}</p>
+              </div>
+            </div>
+          </div>
+        )}
+
         <button className={primary}>{t('settings.save')}</button>
       </form>
 
+      {/* Classes are booked without payment; the section returns with paid classes. */}
+      {!classes && (
       <section id="payments" className={`${card} scroll-mt-24 space-y-5`}>
         <div>
           <h2 className="flex items-center gap-1.5 text-sm font-semibold text-espresso">
@@ -257,6 +343,7 @@ export default async function VerticalSettings({
           {stripeOn && <p className="mt-2 text-xs text-espresso/50">{t('pay.stripe.testMode')}</p>}
         </div>
       </section>
+      )}
 
       <div className={card}>
         <div className="flex items-center justify-between gap-3">

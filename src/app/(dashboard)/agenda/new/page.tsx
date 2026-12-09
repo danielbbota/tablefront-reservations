@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { requireBusiness } from '@/lib/business';
+import { APPOINTMENT_PRODUCTS, requireBusiness } from '@/lib/business';
 import { createManualAppointment } from '@/app/appointments-actions';
 import { isRealDate, UUID_RE } from '@/lib/appointments/data';
 import { nowInTimezone } from '@/lib/availability';
@@ -13,7 +13,7 @@ export default async function NewAppointmentPage({
   searchParams: Promise<{ error?: string; date?: string; time?: string; staff?: string }>;
 }) {
   const { error, date, time, staff: staffParam } = await searchParams;
-  const { supabase, business } = await requireBusiness('appointments');
+  const { supabase, business } = await requireBusiness(APPOINTMENT_PRODUCTS);
   const lang = asLang(business.language);
   const t = getT(lang);
 
