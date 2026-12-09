@@ -1,4 +1,4 @@
-// Database behaviour of migration 0008, proven against a real in-process
+// Database behaviour of migration 0009, proven against a real in-process
 // Postgres with every migration applied (tests/helpers/pglite).
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { PGlite } from '@electric-sql/pglite';

@@ -109,7 +109,7 @@ export default async function DayPage({
       .from('booking_tables')
       .select('booking_id, table_id')
       .returns<Pick<BookingTable, 'booking_id' | 'table_id'>[]>(),
-    // No rows (not an error) on a database that has not run migration 0008.
+    // No rows (not an error) on a database that has not run migration 0009.
     supabase
       .from('closures')
       .select('*')

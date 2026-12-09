@@ -51,7 +51,7 @@ export async function GET(req: NextRequest) {
       .eq('date', date)
       .eq('status', 'confirmed')
       .returns<Pick<Booking, 'time_slot' | 'party_size'>[]>(),
-    // No rows (not an error) on a database that has not run migration 0008.
+    // No rows (not an error) on a database that has not run migration 0009.
     supabase
       .from('closures')
       .select('*')

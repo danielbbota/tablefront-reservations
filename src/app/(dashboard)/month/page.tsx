@@ -30,7 +30,7 @@ export default async function MonthPage({ searchParams }: { searchParams: Promis
       .gte('date', first)
       .lte('date', last)
       .returns<Pick<Booking, 'date' | 'time_slot' | 'party_size' | 'status'>[]>(),
-    // No rows (not an error) on a database that has not run migration 0008.
+    // No rows (not an error) on a database that has not run migration 0009.
     supabase.from('closures').select('*').lte('start_date', last).gte('end_date', first).returns<Closure[]>(),
   ]);
 

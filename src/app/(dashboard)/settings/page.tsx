@@ -39,7 +39,7 @@ export default async function SettingsPage({
     .returns<CapacityRule[]>();
   const capByDay = new Map((rules ?? []).map((r) => [r.day_of_week, r.max_covers]));
 
-  // Closed dates that are not over yet. No rows on a database without migration 0008.
+  // Closed dates that are not over yet. No rows on a database without migration 0009.
   const today = nowInTimezone(restaurant.timezone).date;
   const { data: closures } = await supabase
     .from('closures')

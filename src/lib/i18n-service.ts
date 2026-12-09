@@ -1,5 +1,5 @@
 /**
- * Strings for the restaurant service tools added with migration 0008: the
+ * Strings for the restaurant service tools added with migration 0009: the
  * "left" status and quick edits on the day view, guest history badges, the
  * month view, closures, lunch/dinner services, reconfirmation and the monthly
  * numbers. Merged into the dictionary in i18n.ts.

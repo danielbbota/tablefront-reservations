@@ -313,7 +313,7 @@ export async function saveSettings(formData: FormData) {
       operating_hours: hours,
       language,
       // Only written when the form has the field, so a dashboard deployed
-      // ahead of migration 0008 keeps saving.
+      // ahead of migration 0009 keeps saving.
       ...(formData.has('lastBooking') ? { last_booking_minutes: lastBooking } : {}),
       ...(timezone ? { timezone } : {}),
     })

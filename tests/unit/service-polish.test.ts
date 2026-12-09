@@ -1,4 +1,4 @@
-// Pure logic added with migration 0008: second service, last booking time,
+// Pure logic added with migration 0009: second service, last booking time,
 // closures, lunch/dinner, guest history, the month view and monthly numbers.
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { availabilityForDate, isClosed, periodsFor, serviceOf, slotsForDate } from '@/lib/availability';

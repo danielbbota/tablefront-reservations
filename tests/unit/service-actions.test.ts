@@ -1,4 +1,4 @@
-// Service tools of the restaurant dashboard (migration 0008), hermetically:
+// Service tools of the restaurant dashboard (migration 0009), hermetically:
 // the real server actions, the real public API routes and the real email
 // module against tests/helpers/fake-supabase.ts, with `resend` mocked.
 import { randomUUID } from 'node:crypto';
