@@ -3,7 +3,7 @@ import { createServerSupabase } from '@/lib/supabase/server';
 import { logout } from '@/app/actions';
 import { asLang, getT } from '@/lib/i18n';
 import { businessTypeOf, type Restaurant } from '@/lib/types';
-import Nav, { type NavItem } from './nav';
+import Nav, { MobileNav, type NavItem } from './nav';
 
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
   const supabase = await createServerSupabase();
@@ -59,17 +59,17 @@ export default async function DashboardLayout({ children }: { children: React.Re
 
   return (
     <div className="min-h-dvh">
-      <header className="sticky top-0 z-40 border-b border-linen/80 bg-cream/80 backdrop-blur-md">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-6 gap-y-2 px-4 py-3">
-          <div className="flex items-center gap-3">
+      <header className="sticky top-0 z-40 border-b border-linen/80 bg-cream/80 pt-[env(safe-area-inset-top)] backdrop-blur-md">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-x-6 gap-y-2 py-2 pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] md:flex-wrap md:py-3">
+          <div className="flex min-w-0 items-center gap-3">
             <span
               aria-hidden
-              className="flex h-9 w-9 items-center justify-center rounded-xl bg-espresso font-serif text-sm font-semibold text-cream shadow-card"
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-espresso font-serif text-sm font-semibold text-cream shadow-card"
             >
               {name.slice(0, 1).toUpperCase()}
             </span>
-            <div className="leading-tight">
-              <span className="block font-serif text-base font-semibold tracking-tight text-espresso">
+            <div className="min-w-0 leading-tight">
+              <span className="block truncate font-serif text-base font-semibold tracking-tight text-espresso">
                 {name}
               </span>
               <span className="block text-[10px] font-semibold uppercase tracking-[0.14em] text-caramel">
@@ -80,16 +80,23 @@ export default async function DashboardLayout({ children }: { children: React.Re
 
           <Nav items={items} />
 
-          <form action={logout}>
-            <button className="flex min-h-11 items-center gap-2 rounded-full px-3 py-2 text-sm text-espresso/50 transition-colors hover:bg-sand hover:text-espresso">
+          <form action={logout} className="shrink-0">
+            <button
+              aria-label={t('nav.signout')}
+              className="flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-full px-3 py-2 text-sm text-espresso/50 transition-colors hover:bg-sand hover:text-espresso"
+            >
               <LogOut size={15} aria-hidden />
-              {t('nav.signout')}
+              <span className="hidden md:inline">{t('nav.signout')}</span>
             </button>
           </form>
         </div>
       </header>
-      <main className="mx-auto max-w-6xl px-4 py-10">{children}</main>
-      <footer className="mx-auto max-w-6xl px-4 pb-8 text-xs text-espresso/40">
+      <main className="mx-auto max-w-6xl py-6 pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] md:py-10">
+        {children}
+      </main>
+      <MobileNav items={items} />
+      {/* On a phone the footer clears the fixed bottom bar. */}
+      <footer className="mx-auto max-w-6xl px-4 pb-[calc(5.5rem+env(safe-area-inset-bottom))] text-xs text-espresso/40 md:pb-8">
         Powered by TableFront
       </footer>
     </div>

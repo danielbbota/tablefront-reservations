@@ -193,3 +193,24 @@ table,
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Phones: iOS zooms the page when a focused field has text under 16px, and in
+   the home-screen app there is no pinch to zoom back out. */
+@media (max-width: 767px) {
+  input,
+  select,
+  textarea {
+    font-size: 16px;
+  }
+}
+
+/* Home-screen app: no rubber-band past the sticky header and bottom bar, and
+   no grey flash on tap. */
+html {
+  -webkit-tap-highlight-color: transparent;
+}
+@media (display-mode: standalone) {
+  body {
+    overscroll-behavior-y: none;
+  }
+}

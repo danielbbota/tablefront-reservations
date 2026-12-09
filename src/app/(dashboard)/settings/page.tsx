@@ -186,10 +186,10 @@ export default async function SettingsPage({
                 closed: true,
               };
               return (
-                <div key={d} className="rounded-lg px-2 py-1.5 odd:bg-sand/40">
-                <div className="grid grid-cols-[7.5rem_auto_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)] items-center gap-3">
-                  <span className="text-sm text-espresso">{t(`days.${d}` as TKey)}</span>
-                  <label className="flex items-center gap-1.5 text-xs text-espresso/60">
+                <div key={d} className="rounded-lg px-2 py-1.5 odd:bg-sand/40 [&_input:not([type=checkbox])]:w-full [&_input:not([type=checkbox])]:min-w-0">
+                <div className="grid grid-cols-3 items-center gap-x-2 gap-y-1.5 sm:grid-cols-[7.5rem_auto_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)] sm:gap-3">
+                  <span className="col-span-2 text-sm font-medium text-espresso sm:col-span-1 sm:font-normal">{t(`days.${d}` as TKey)}</span>
+                  <label className="flex items-center justify-end gap-1.5 text-xs text-espresso/60 sm:justify-start">
                     <input type="checkbox" name={`closed_${d}`} defaultChecked={h.closed} className="tf-switch" />
                     {t('settings.closed')}
                   </label>
@@ -204,9 +204,9 @@ export default async function SettingsPage({
                     className={input}
                   />
                 </div>
-                <div className="mt-2 grid grid-cols-[7.5rem_auto_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)] items-center gap-3">
-                  <span aria-hidden />
-                  <span className="text-xs text-espresso/60">{t('settings.secondService')}</span>
+                <div className="mt-2 grid grid-cols-3 items-center gap-x-2 gap-y-1.5 sm:grid-cols-[7.5rem_auto_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)] sm:gap-3">
+                  <span aria-hidden className="hidden sm:block" />
+                  <span className="col-span-3 text-xs text-espresso/60 sm:col-span-1">{t('settings.secondService')}</span>
                   <input
                     type="time"
                     name={`open2_${d}`}
@@ -221,7 +221,7 @@ export default async function SettingsPage({
                     aria-label={`${t(`days.${d}` as TKey)} — ${t('settings.secondService')} (${t('closures.to')})`}
                     className={input}
                   />
-                  <span aria-hidden />
+                  <span aria-hidden className="hidden sm:block" />
                 </div>
                 </div>
               );
