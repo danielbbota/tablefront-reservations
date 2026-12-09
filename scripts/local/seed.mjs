@@ -258,8 +258,9 @@ export async function seedDemo(db) {
     const picks = STUDENTS.filter((_, k) => (i * 3 + k) % 4 !== 0).slice(0, s.class_type_id === reformer ? 2 : 5);
     for (const student of picks) await book(s.id, student, day(0));
   }
-  // The first Reformer class from today is full, with two people waiting.
-  const fullOne = upcoming.find((s) => s.class_type_id === reformer);
+  // Tomorrow's first Reformer class is full, with people waiting (tomorrow,
+  // so the demo shows it whatever time of day it is started).
+  const fullOne = upcoming.find((s) => s.class_type_id === reformer && s.date > day(0));
   if (fullOne) {
     for (const student of STUDENTS) {
       await book(fullOne.id, student, day(0)).catch(() => null);
