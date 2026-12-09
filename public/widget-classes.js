@@ -111,7 +111,8 @@
     '.tfc-day:hover{border-color:var(--tf-accent,#8c4225);}',
     '.tfc-day[aria-pressed="true"]{background:var(--tf-accent,#8c4225);border-color:var(--tf-accent,#8c4225);color:#fff;}',
     '.tfc-day[aria-pressed="true"] small{color:#fff;}',
-    '.tfc-dayname{font-size:.85rem;font-weight:600;margin:.4rem 0 .5rem;text-transform:capitalize;}',
+    '.tfc-dayname{font-size:.85rem;font-weight:600;margin:.4rem 0 .5rem;}',
+    '.tfc-dayname::first-letter{text-transform:uppercase;}',
     '.tfc-list{display:grid;gap:.45rem;animation:tf-rise .3s ease-out both;}',
     '.tfc-cls{display:flex;gap:.75rem;align-items:center;width:100%;padding:.7rem .8rem;font:inherit;font-size:.9rem;',
     'text-align:left;border:1px solid #ddd3be;border-left:4px solid var(--tfc-color,#ddd3be);',
@@ -219,7 +220,7 @@
     }
 
     function badge(s) {
-      if (s.state === 'waitlist') return el('span', { class: 'tfc-badge tfc-full', text: S.full + ' · ' + S.waitlist });
+      if (s.state === 'waitlist') return el('span', { class: 'tfc-badge tfc-full', text: S.waitlist, title: S.full });
       if (s.spotsLeft == null) return el('span', { class: 'tfc-badge', text: S.available });
       return el('span', {
         class: 'tfc-badge' + (s.spotsLeft <= 3 ? ' tfc-low' : ''),
@@ -368,7 +369,10 @@
       var children = waitlisted ? [] : [ctx.checkIcon()];
       children.push(el('h3', { text: waitlisted ? S.waitTitle : S.confirmedTitle }));
       children.push(el('p', { text: fmt(waitlisted ? S.waitBody : S.confirmedBody, vars) }));
-      if (b.teacher) children.push(el('p', { text: fmt(S.with, { teacher: b.teacher }) }));
+      if (b.teacher) {
+        var who = fmt(S.with, { teacher: b.teacher });
+        children.push(el('p', { text: who.charAt(0).toUpperCase() + who.slice(1) + '.' }));
+      }
       if (!waitlisted) children.push(el('p', { text: S.emailNote }));
       children.push(again);
       root.appendChild(el('div', { class: 'tf-done', role: 'status' }, children));

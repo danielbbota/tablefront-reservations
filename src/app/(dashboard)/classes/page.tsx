@@ -71,7 +71,10 @@ export default async function ClassesPage({
     const label = new Date(Date.UTC(yy, mm - 1, dd)).toLocaleDateString(LOCALE[lang], {
       weekday: 'short',
       timeZone: 'UTC',
-    });
+    })
+      // pt-PT "short" is still "segunda"; three letters fit seven across a phone.
+      .replace('.', '')
+      .slice(0, 3);
     const count = sessions.filter((s) => s.date === d && s.status === 'scheduled').length;
     return { date: d, label, day: dd, count };
   });
@@ -223,7 +226,7 @@ export default async function ClassesPage({
                       {!cancelled && o.newStudents > 0 && (
                         <span className="flex items-center gap-1 rounded-md bg-leaf/15 px-1.5 py-0.5 text-xs font-semibold text-leaf">
                           <Sparkles size={12} aria-hidden />
-                          {t('cls.newCount', { n: String(o.newStudents) })}
+                          {o.newStudents === 1 ? t('cls.newCount1') : t('cls.newCount', { n: String(o.newStudents) })}
                         </span>
                       )}
                     </div>
