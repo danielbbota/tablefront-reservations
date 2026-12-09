@@ -1,14 +1,25 @@
 import Link from 'next/link';
-import { CalendarX2, Pencil } from 'lucide-react';
+import { BadgeCheck, CalendarX2, ChevronLeft, ChevronRight, Minus, Pencil, Plus, StickyNote } from 'lucide-react';
 import { createServerSupabase } from '@/lib/supabase/server';
 import { leaveIfNotRestaurant } from '@/lib/business';
 import { setServiceStatus } from '@/app/actions';
-import { normalizeSlot, nowInTimezone, resolveMaxCovers, slotsForDate, toMinutes } from '@/lib/availability';
+import { adjustBooking } from '@/app/service-actions';
+import { priorVisits } from '@/lib/service';
+import {
+  closuresOn,
+  isClosed,
+  normalizeSlot,
+  nowInTimezone,
+  resolveMaxCovers,
+  slotsForDate,
+  toMinutes,
+} from '@/lib/availability';
 import { asLang, getT, LOCALE } from '@/lib/i18n';
 import type {
   Booking,
   BookingTable,
   CapacityRule,
+  Closure,
   FloorElement,
   FloorTable,
   FloorZone,
@@ -27,6 +38,10 @@ const STATUS_STYLE: Record<ServiceStatus, { on: string; off: string }> = {
   seated: {
     on: 'bg-leaf text-cream border-leaf',
     off: 'border-linen text-espresso/50 hover:border-leaf hover:text-espresso',
+  },
+  left: {
+    on: 'bg-espresso/60 text-cream border-espresso/60',
+    off: 'border-linen text-espresso/50 hover:border-espresso/60 hover:text-espresso',
   },
   no_show: {
     on: 'bg-wine text-cream border-wine',
@@ -71,6 +86,7 @@ export default async function DayPage({
     { data: floorTables },
     { data: floorElements },
     { data: allLinks },
+    { data: closureRows },
   ] = await Promise.all([
     supabase
       .from('bookings')
@@ -93,8 +109,16 @@ export default async function DayPage({
       .from('booking_tables')
       .select('booking_id, table_id')
       .returns<Pick<BookingTable, 'booking_id' | 'table_id'>[]>(),
+    // No rows (not an error) on a database that has not run migration 0009.
+    supabase
+      .from('closures')
+      .select('*')
+      .lte('start_date', date)
+      .gte('end_date', date)
+      .returns<Closure[]>(),
   ]);
   void mode;
+  const closures = closureRows ?? [];
 
   const weekCounts = new Map<string, number>();
   for (const r of weekRows ?? []) {
@@ -139,6 +163,23 @@ export default async function DayPage({
       })),
   }));
 
+  // Guest history for the "1st visit" / "n visits" badges: earlier bookings by
+  // the same phone or email. Two narrow lookups, only when someone is booked.
+  type History = Pick<Booking, 'id' | 'guest_phone' | 'guest_email' | 'status' | 'service_status' | 'date'>;
+  const HISTORY = 'id, guest_phone, guest_email, status, service_status, date';
+  const phones = [...new Set(active.map((b) => b.guest_phone).filter(Boolean))];
+  const emails = [...new Set(active.map((b) => b.guest_email).filter(Boolean))];
+  const [byPhone, byEmail] = await Promise.all([
+    phones.length
+      ? supabase.from('bookings').select(HISTORY).in('guest_phone', phones).lt('date', date).limit(2000).returns<History[]>()
+      : Promise.resolve({ data: [] as History[] }),
+    emails.length
+      ? supabase.from('bookings').select(HISTORY).in('guest_email', emails).lt('date', date).limit(2000).returns<History[]>()
+      : Promise.resolve({ data: [] as History[] }),
+  ]);
+  const history = [...new Map([...(byPhone.data ?? []), ...(byEmail.data ?? [])].map((h) => [h.id, h])).values()];
+  const visits = priorVisits(active, history);
+
   const mapBookings: MapBooking[] = active.map((b) => ({
     id: b.id,
     name: b.guest_name,
@@ -146,9 +187,20 @@ export default async function DayPage({
     time: normalizeSlot(b.time_slot),
     serviceStatus: b.service_status,
     tableIds: tablesByBooking.get(b.id) ?? [],
+    note: b.notes,
+    visits: visits.get(b.id) ?? null,
+    reconfirmed: !!b.reconfirmed_at,
   }));
 
-  const daySlots = slotsForDate(restaurant, date);
+  const daySlots = slotsForDate(restaurant, date, closures);
+  const closedAllDay = isClosed(closures, date);
+  const closedNotes = closuresOn(closures, date).map((c) => {
+    const what =
+      c.service === 'all'
+        ? t('day.closed')
+        : t('day.closedService', { service: t(c.service === 'lunch' ? 'service.lunch' : 'service.dinner') });
+    return c.note ? `${what} — ${c.note}` : what;
+  });
   const isToday = date === today;
   const initialMinutes = nowInTimezone(restaurant.timezone).minutes;
   const nearestSlot = daySlots.length
@@ -169,6 +221,15 @@ export default async function DayPage({
     arrived: t('day.arrived'),
     seated: t('day.seated'),
     noshow: t('day.noshow'),
+    left: t('day.left'),
+    assign: t('map.assign'),
+    firstVisit: t('day.firstVisit'),
+    visits: t('day.visits'),
+    reconfirmed: t('day.reconfirmed'),
+    fewer: t('day.fewer'),
+    more: t('day.more'),
+    earlier: t('day.earlier'),
+    later: t('day.later'),
     unassigned: t('map.unassigned'),
     assignHint: t('map.assignHint'),
     unassign: t('map.unassign'),
@@ -206,6 +267,21 @@ export default async function DayPage({
           className={`min-h-9 rounded-full border px-3 py-1.5 text-xs font-semibold transition active:scale-95 ${on ? s.on : s.off}`}
         >
           {label}
+        </button>
+      </form>
+    );
+  };
+
+  const stepBtn = (b: Booking, field: 'party' | 'time', delta: 1 | -1, label: string) => {
+    const Icon = field === 'party' ? (delta === 1 ? Plus : Minus) : delta === 1 ? ChevronRight : ChevronLeft;
+    return (
+      <form action={adjustBooking.bind(null, b.id, field, delta)}>
+        <button
+          aria-label={`${label} — ${b.guest_name}`}
+          title={label}
+          className="flex h-9 w-9 items-center justify-center rounded-lg border border-linen text-espresso/50 transition hover:border-caramel hover:text-espresso active:scale-90"
+        >
+          <Icon size={14} aria-hidden />
         </button>
       </form>
     );
@@ -279,12 +355,25 @@ export default async function DayPage({
         </p>
       )}
 
+      {closedNotes.length > 0 && (
+        <p
+          role="status"
+          className={`mt-4 flex items-center gap-2 rounded-lg px-4 py-2.5 text-sm font-medium ${
+            closedAllDay ? 'bg-wine/10 text-wine' : 'bg-caramel/15 text-espresso'
+          }`}
+        >
+          <CalendarX2 size={15} aria-hidden className="flex-none" />
+          {closedNotes.join(' · ')}
+        </p>
+      )}
+
       {hasFloor && (
         <FloorMap
           zones={mapZones}
           bookings={mapBookings}
           slots={daySlots}
           turn={restaurant.turn_time_minutes ?? 90}
+          interval={restaurant.slot_interval_minutes}
           date={date}
           initialMinutes={initialMinutes}
           isToday={isToday}
@@ -339,29 +428,61 @@ export default async function DayPage({
                 </div>
               </header>
               <ul className="divide-y divide-linen/60">
-                {slotBookings.map((b) => (
+                {slotBookings.map((b) => {
+                  const seen = visits.get(b.id) ?? null;
+                  return (
                   <li
                     key={b.id}
-                    className="flex flex-wrap items-center justify-between gap-3 px-5 py-4 transition-colors hover:bg-sand/30"
+                    className={`flex flex-wrap items-center justify-between gap-3 px-5 py-4 transition-colors hover:bg-sand/30 ${
+                      b.service_status === 'left' ? 'opacity-55' : ''
+                    }`}
                   >
                     <div className="min-w-0">
-                      <p className="font-medium text-espresso">
+                      <p className="flex flex-wrap items-center gap-x-2 gap-y-1 font-medium text-espresso">
                         {b.guest_name}
-                        <span className="tabular ml-2 text-espresso/50">× {b.party_size}</span>
+                        <span className="tabular text-espresso/50">× {b.party_size}</span>
                         {b.table_number && (
-                          <span className="ml-2 rounded-md bg-sand px-1.5 py-0.5 text-xs font-semibold text-espresso/70">
+                          <span className="rounded-md bg-sand px-1.5 py-0.5 text-xs font-semibold text-espresso/70">
                             {t('bookings.table')} {b.table_number}
                           </span>
                         )}
+                        {seen === 0 && (
+                          <span className="rounded-md bg-caramel/20 px-1.5 py-0.5 text-xs font-semibold text-terracotta">
+                            {t('day.firstVisit')}
+                          </span>
+                        )}
+                        {seen !== null && seen > 0 && (
+                          <span className="rounded-md bg-leaf/15 px-1.5 py-0.5 text-xs font-semibold text-leaf">
+                            {t('day.visits', { n: String(seen) })}
+                          </span>
+                        )}
+                        {b.reconfirmed_at && (
+                          <span className="inline-flex items-center gap-1 text-xs font-semibold text-leaf">
+                            <BadgeCheck size={13} aria-hidden />
+                            {t('day.reconfirmed')}
+                          </span>
+                        )}
                       </p>
-                      <p className="mt-0.5 text-xs text-espresso/50">
-                        {b.guest_phone}
-                        {b.notes ? ` · ${b.notes}` : ''}
-                      </p>
+                      {b.guest_phone && <p className="mt-0.5 text-xs text-espresso/50">{b.guest_phone}</p>}
+                      {b.notes && (
+                        <p className="mt-1.5 flex w-fit items-start gap-1.5 rounded-lg bg-caramel/10 px-2.5 py-1.5 text-xs text-espresso">
+                          <StickyNote size={12} aria-hidden className="mt-0.5 flex-none text-terracotta" />
+                          {b.notes}
+                        </p>
+                      )}
                     </div>
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <div className="flex items-center gap-1">
+                        {stepBtn(b, 'time', -1, t('day.earlier'))}
+                        {stepBtn(b, 'time', 1, t('day.later'))}
+                      </div>
+                      <div className="flex items-center gap-1">
+                        {stepBtn(b, 'party', -1, t('day.fewer'))}
+                        {stepBtn(b, 'party', 1, t('day.more'))}
+                      </div>
                       {statusBtn(b, 'arrived', t('day.arrived'))}
                       {statusBtn(b, 'seated', t('day.seated'))}
+                      {statusBtn(b, 'left', t('day.left'))}
                       {statusBtn(b, 'no_show', t('day.noshow'))}
                       <Link
                         href={`/bookings/${b.id}/edit`}
@@ -372,7 +493,8 @@ export default async function DayPage({
                       </Link>
                     </div>
                   </li>
-                ))}
+                  );
+                })}
               </ul>
             </section>
           );

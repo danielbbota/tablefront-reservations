@@ -42,6 +42,7 @@ const TENANT_TABLES = new Set([
   'floor_tables',
   'floor_elements',
   'booking_tables',
+  'closures',
 ]);
 
 const LANGS = ['en', 'pt', 'de', 'fr'];
@@ -116,6 +117,7 @@ export class FakeDb {
     floor_tables: [],
     floor_elements: [],
     booking_tables: [],
+    closures: [],
   };
   /** Every rpc() call, in order, with the exact arguments the app passed. */
   rpcCalls: RpcCall[] = [];
@@ -164,6 +166,7 @@ export class FakeDb {
           brand: {},
           language: 'en',
           turn_time_minutes: 90,
+          last_booking_minutes: null,
           created_at: now,
           ...row,
         };
@@ -189,6 +192,7 @@ export class FakeDb {
           cancel_token: randomUUID(),
           reminder_sent_at: null,
           service_status: null,
+          reconfirmed_at: null,
           created_at: now,
           ...row,
           time_slot: normTime(row.time_slot),
@@ -197,6 +201,8 @@ export class FakeDb {
       case 'floor_tables':
       case 'floor_elements':
         return { id: randomUUID(), created_at: now, ...row };
+      case 'closures':
+        return { id: randomUUID(), service: 'all', note: null, created_at: now, ...row };
       default:
         return row;
     }
@@ -273,13 +279,22 @@ export class FakeDb {
         check(['confirmed', 'cancelled'].includes(r.status), 'bookings_status_check');
         check(['widget', 'manual'].includes(r.source), 'bookings_source_check');
         check(LANGS.includes(r.guest_lang), 'bookings_guest_lang_check');
-        check(r.service_status == null || ['arrived', 'seated', 'no_show'].includes(r.service_status), 'bookings_service_status_check');
+        check(r.service_status == null || ['arrived', 'seated', 'left', 'no_show'].includes(r.service_status), 'bookings_service_status_check');
         unique('bookings_cancel_token_idx', (o) => o.cancel_token === r.cancel_token);
         return;
       }
       case 'booking_tables':
         fkRestaurant();
         return;
+      case 'closures': {
+        const r = row as { start_date: string; end_date: string; service: string };
+        fkRestaurant();
+        if (!isRealDate(r.start_date) || !isRealDate(r.end_date))
+          throw new PgThrow(pgErr('22008', 'date/time field value out of range'));
+        check(['all', 'lunch', 'dinner'].includes(r.service), 'closures_service_check');
+        check(r.end_date >= r.start_date, 'closures_check');
+        return;
+      }
       default:
         return;
     }

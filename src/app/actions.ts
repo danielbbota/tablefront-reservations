@@ -5,6 +5,7 @@ import { redirect } from 'next/navigation';
 import { createServerSupabase } from '@/lib/supabase/server';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { sendGuestCancellation, sendGuestConfirmation } from '@/lib/email';
+import { asLang, getT, type TKey } from '@/lib/i18n';
 import type {
   Booking,
   BookingStatus,
@@ -263,6 +264,13 @@ export async function saveSettings(formData: FormData) {
   if (!Number.isInteger(turnTime) || turnTime < 30 || turnTime > 360)
     fail('/settings', 'Dining time must be between 30 and 360 minutes.');
 
+  const tSet = getT(asLang(String(formData.get('language') ?? 'en')));
+  // Empty = the default (one slot before closing).
+  const lastRaw = String(formData.get('lastBooking') ?? '').trim();
+  const lastBooking = lastRaw === '' ? null : Number(lastRaw);
+  if (lastBooking !== null && (!Number.isInteger(lastBooking) || lastBooking < 0 || lastBooking > 360))
+    fail('/settings', tSet('settings.err.lastBooking'));
+
   const timezone = String(formData.get('timezone') ?? '').trim();
   if (timezone) {
     try {
@@ -282,6 +290,15 @@ export async function saveSettings(formData: FormData) {
     if (!closed && (!TIME_RE.test(open) || !TIME_RE.test(close) || open >= close))
       fail('/settings', `${DAY_NAMES[d]}: opening time must be before closing time.`);
     hours[String(d)] = { open, close, closed };
+
+    // Optional second service the same day (both empty = one continuous service).
+    const open2 = String(formData.get(`open2_${d}`) ?? '').trim();
+    const close2 = String(formData.get(`close2_${d}`) ?? '').trim();
+    if (open2 || close2) {
+      if (!TIME_RE.test(open2) || !TIME_RE.test(close2) || open2 >= close2 || (!closed && open2 < close))
+        fail('/settings', tSet('settings.err.secondService', { day: tSet(`days.${d}` as TKey) }));
+      hours[String(d)] = { open, close, closed, open2, close2 };
+    }
   }
 
   const language = String(formData.get('language') ?? 'en');
@@ -295,6 +312,9 @@ export async function saveSettings(formData: FormData) {
       turn_time_minutes: turnTime,
       operating_hours: hours,
       language,
+      // Only written when the form has the field, so a dashboard deployed
+      // ahead of migration 0009 keeps saving.
+      ...(formData.has('lastBooking') ? { last_booking_minutes: lastBooking } : {}),
       ...(timezone ? { timezone } : {}),
     })
     .eq('id', owner.restaurant_id);

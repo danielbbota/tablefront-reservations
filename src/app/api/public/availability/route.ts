@@ -2,7 +2,7 @@ import { NextRequest } from 'next/server';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { availabilityForDate, normalizeSlot, nowInTimezone } from '@/lib/availability';
 import { corsJson, corsPreflight } from '@/lib/cors';
-import { BOOKING_HORIZON_DAYS, MAX_PARTY_SIZE, type Booking, type CapacityRule, type Restaurant } from '@/lib/types';
+import { BOOKING_HORIZON_DAYS, MAX_PARTY_SIZE, type Booking, type CapacityRule, type Closure, type Restaurant } from '@/lib/types';
 
 export async function OPTIONS() {
   return corsPreflight();
@@ -38,7 +38,7 @@ export async function GET(req: NextRequest) {
     return corsJson({ error: 'Date is beyond the booking window' }, 400);
   }
 
-  const [{ data: rules }, { data: bookings }] = await Promise.all([
+  const [{ data: rules }, { data: bookings }, { data: closures }] = await Promise.all([
     supabase
       .from('capacity_rules')
       .select('*')
@@ -51,6 +51,14 @@ export async function GET(req: NextRequest) {
       .eq('date', date)
       .eq('status', 'confirmed')
       .returns<Pick<Booking, 'time_slot' | 'party_size'>[]>(),
+    // No rows (not an error) on a database that has not run migration 0009.
+    supabase
+      .from('closures')
+      .select('*')
+      .eq('restaurant_id', restaurantId)
+      .lte('start_date', date)
+      .gte('end_date', date)
+      .returns<Closure[]>(),
   ]);
 
   const bookedBySlot = new Map<string, number>();
@@ -59,7 +67,7 @@ export async function GET(req: NextRequest) {
     bookedBySlot.set(key, (bookedBySlot.get(key) ?? 0) + b.party_size);
   }
 
-  const slots = availabilityForDate(restaurant, rules ?? [], date, bookedBySlot);
+  const slots = availabilityForDate(restaurant, rules ?? [], date, bookedBySlot, closures ?? []);
 
   return corsJson({
     restaurant: { id: restaurant.id, name: restaurant.name },

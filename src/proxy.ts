@@ -3,7 +3,7 @@ import { createServerClient } from '@supabase/ssr';
 
 /**
  * Refreshes the Supabase session cookie and gates the dashboard (Next 16 proxy convention): everything
- * except the public widget API, the widget scripts, the guest cancel / payment
+ * except the public widget API, the widget scripts, the guest cancel / confirm / payment
  * pages, login and admin requires a session.
  */
 export async function proxy(request: NextRequest) {
@@ -53,6 +53,6 @@ export const config = {
   matcher: [
     // Everything except public API, cron, Stripe webhook, admin, the guest
     // cancel and payment pages, widget scripts and static assets.
-    '/((?!api/public|api/admin|api/cron|api/stripe|admin|cancel|pay/|widget[\\w-]*\\.js|_next/static|_next/image|favicon\\.ico).*)',
+    '/((?!api/public|api/admin|api/cron|api/stripe|admin|cancel|confirm/|pay/|widget[\\w-]*\\.js|_next/static|_next/image|favicon\\.ico).*)',
   ],
 };

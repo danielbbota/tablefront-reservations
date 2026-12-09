@@ -10,7 +10,8 @@ import { startLocalSupabase } from './local/supabase.mjs';
 import { DEMO_LOGINS, DEMO_PASSWORD, seedDemo } from './local/seed.mjs';
 
 const APP_PORT = Number(process.env.PORT ?? 3200);
-const DB_PORT = 54321;
+// LOCAL_DB_PORT lets a second copy (another worktree) run next to the first.
+const DB_PORT = Number(process.env.LOCAL_DB_PORT ?? 54321);
 const appUrl = `http://localhost:${APP_PORT}`;
 
 let ids;

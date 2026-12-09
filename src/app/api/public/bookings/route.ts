@@ -13,6 +13,7 @@ import {
   MAX_PARTY_SIZE,
   type Booking,
   type CapacityRule,
+  type Closure,
   type Restaurant,
 } from '@/lib/types';
 
@@ -73,7 +74,14 @@ export async function POST(req: NextRequest) {
     return corsJson({ error: 'Date is not bookable' }, 400);
   if (date === now.date && toMinutes(time) <= now.minutes)
     return corsJson({ error: 'That time has already passed' }, 400);
-  if (!slotsForDate(restaurant, date).includes(time))
+  const { data: closures } = await supabase
+    .from('closures')
+    .select('*')
+    .eq('restaurant_id', restaurantId)
+    .lte('start_date', date)
+    .gte('end_date', date)
+    .returns<Closure[]>();
+  if (!slotsForDate(restaurant, date, closures ?? []).includes(time))
     return corsJson({ error: 'That time is not available for booking' }, 400);
 
   const { data: rules } = await supabase
