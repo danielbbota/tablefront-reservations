@@ -52,6 +52,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
             { href: '/', label: t('nav.bookings'), icon: 'list' },
             { href: '/bookings/new', label: t('nav.add'), icon: 'plus' },
             { href: '/floor-plan', label: t('nav.floor'), icon: 'map' },
+            { href: '/menu', label: t('nav.menu'), icon: 'menu' },
             { href: '/settings', label: t('nav.settings'), icon: 'settings' },
           ];
   const name = restaurant?.name ?? 'TableFront';

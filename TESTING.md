@@ -97,6 +97,13 @@ in `npm run test:unit` with no network:
   account → signed webhook → confirmed + emails once; expiry, Stripe failure,
   replay, live-mode and "not connected yet" paths.
 
+- `menu-db.test.ts` – migration 0010 (editable menu): defaults and CHECKs, a
+  dish cannot sit in another restaurant's section, RLS per tenant, nothing for
+  `anon`, cascades. `menu.test.ts` covers the rest without a database:
+  translations and fallbacks, photo paths, what the website gets, the public
+  `/api/public/menu` route and the photo upload route (owner only, real image
+  bytes only, own folder, bucket created on first use).
+
 The other new unit files are pure logic or request validation:
 `stays-pricing-availability`, `stays-ical` (parsing, sync planning, export),
 `stays-sync` (which feed URLs the server will fetch), `stays-api-validation`,

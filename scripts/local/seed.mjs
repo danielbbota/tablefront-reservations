@@ -3,6 +3,53 @@
 // recreated on every start.
 //
 // These logins exist only in the local in-memory database.
+import { randomUUID } from 'node:crypto';
+import { deflateSync } from 'node:zlib';
+
+/** A 320x320 PNG in one soft colour: a stand-in for a dish photo in the demo. */
+function tile(r, g, b) {
+  const size = 320;
+  const raw = Buffer.alloc(size * (1 + size * 3));
+  for (let y = 0; y < size; y++) {
+    const row = y * (1 + size * 3);
+    for (let x = 0; x < size; x++) {
+      // A gentle diagonal light so the tile does not look like a flat error box.
+      const light = 1 + ((x + y) / (2 * size) - 0.5) * 0.35;
+      const at = row + 1 + x * 3;
+      raw[at] = Math.min(255, Math.round(r * light));
+      raw[at + 1] = Math.min(255, Math.round(g * light));
+      raw[at + 2] = Math.min(255, Math.round(b * light));
+    }
+  }
+  const crcTable = Array.from({ length: 256 }, (_, n) => {
+    let c = n;
+    for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+    return c >>> 0;
+  });
+  const crc = (buf) => {
+    let c = 0xffffffff;
+    for (const byte of buf) c = crcTable[(c ^ byte) & 0xff] ^ (c >>> 8);
+    return (c ^ 0xffffffff) >>> 0;
+  };
+  const chunk = (type, data) => {
+    const body = Buffer.concat([Buffer.from(type, 'ascii'), data]);
+    const out = Buffer.alloc(8 + data.length + 4);
+    out.writeUInt32BE(data.length, 0);
+    body.copy(out, 4);
+    out.writeUInt32BE(crc(body), 8 + data.length);
+    return out;
+  };
+  const header = Buffer.alloc(13);
+  header.writeUInt32BE(size, 0);
+  header.writeUInt32BE(size, 4);
+  header.set([8, 2, 0, 0, 0], 8); // 8-bit RGB
+  return Buffer.concat([
+    Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+    chunk('IHDR', header),
+    chunk('IDAT', deflateSync(raw)),
+    chunk('IEND', Buffer.alloc(0)),
+  ]);
+}
 export const DEMO_PASSWORD = 'demo-local-1234';
 export const DEMO_LOGINS = {
   restaurant: 'restaurante@demo.test',
@@ -63,6 +110,64 @@ export async function seedDemo(db) {
     `insert into closures (restaurant_id, start_date, end_date, service, note) values ($1, $2, $2, 'dinner', 'Jantar privado'), ($1, $3, $3, 'all', 'Folga')`,
     [restaurant, day(2), day(8)]
   );
+
+  // The menu the owner edits in the dashboard and the website shows. Photos are
+  // plain colour tiles made here (see demoPhotos below): stand-ins, not food.
+  const section = async (name, en, sort, extra = {}) =>
+    (
+      await one(
+        `insert into menu_sections (restaurant_id, name, description, translations, active, sort) values ($1, $2, $3, $4, $5, $6) returning id`,
+        [restaurant, name, extra.description ?? null, JSON.stringify({ en: { name: en } }), extra.active ?? true, sort]
+      )
+    ).id;
+  const photos = [];
+  const dish = async (sectionId, sort, name, description, price, extra = {}) => {
+    let photoPath = null;
+    if (extra.tile) {
+      photoPath = `${restaurant}/${randomUUID()}.png`;
+      photos.push({ key: `menu/${photoPath}`, bytes: tile(...extra.tile), type: 'image/png' });
+    }
+    await db.query(
+      `insert into menu_items (restaurant_id, section_id, name, description, translations, price_cents, photo_path, tags, allergens, available, sort)
+       values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)`,
+      [
+        restaurant, sectionId, name, description, JSON.stringify(extra.en ? { en: extra.en } : {}), price, photoPath,
+        `{${(extra.tags ?? []).join(',')}}`, `{${(extra.allergens ?? []).join(',')}}`, extra.available ?? true, sort,
+      ]
+    );
+  };
+  const entradas = await section('Entradas', 'Starters', 0);
+  const peixe = await section('Peixe e marisco', 'Fish and seafood', 1, { description: 'Peixe fresco da lota de Quarteira.' });
+  const carne = await section('Carne', 'Meat', 2);
+  const sobremesas = await section('Sobremesas', 'Desserts', 3);
+  await section('Menu de Natal', 'Christmas menu', 4, { active: false });
+  await dish(entradas, 0, 'Amêijoas à Bulhão Pato', 'Amêijoas abertas em azeite, alho e coentros.', 1450, {
+    tile: [201, 149, 74], allergens: ['molluscs', 'sulphites'], tags: ['house'],
+    en: { name: 'Clams Bulhão Pato', description: 'Clams opened in olive oil, garlic and coriander.' },
+  });
+  await dish(entradas, 1, 'Queijo de cabra gratinado', 'Com mel de rosmaninho e nozes.', 850, {
+    tile: [222, 196, 150], allergens: ['milk', 'nuts'], tags: ['vegetarian'],
+    en: { name: 'Grilled goat cheese', description: 'With rosemary honey and walnuts.' },
+  });
+  await dish(entradas, 2, 'Pão, azeitonas e manteiga de alho', null, 350, { allergens: ['gluten', 'milk'] });
+  await dish(peixe, 0, 'Cataplana de marisco (2 pessoas)', 'Camarão, amêijoa, mexilhão e peixe do dia, na cataplana de cobre.', 4800, {
+    tile: [184, 92, 56], allergens: ['crustaceans', 'molluscs', 'fish'], tags: ['house'],
+    en: { name: 'Seafood cataplana (for 2)', description: 'Prawns, clams, mussels and fish of the day, cooked in a copper cataplana.' },
+  });
+  await dish(peixe, 1, 'Polvo à lagareiro', 'Polvo assado com batata a murro e azeite de alho.', 1950, {
+    tile: [124, 58, 58], allergens: ['molluscs'],
+    en: { name: 'Octopus lagareiro', description: 'Roast octopus with smashed potatoes and garlic olive oil.' },
+  });
+  await dish(peixe, 2, 'Peixe do dia grelhado', 'Pergunte pelo peixe de hoje. Preço ao quilo.', null, { allergens: ['fish'] });
+  await dish(carne, 0, 'Bife à casa', 'Vazia grelhada, molho de mostarda antiga e batata frita caseira.', 1790, {
+    tile: [92, 58, 33], allergens: ['mustard', 'milk'],
+    en: { name: 'House steak', description: 'Grilled sirloin, grain mustard sauce and home-made chips.' },
+  });
+  await dish(carne, 1, 'Frango piri-piri', 'Frango do campo no carvão com piri-piri da casa.', 1350, { tags: ['spicy'] });
+  await dish(sobremesas, 0, 'Dom Rodrigo', 'Doce algarvio de fios de ovos e amêndoa.', 550, {
+    tile: [232, 184, 90], allergens: ['eggs', 'nuts'], tags: ['vegetarian'],
+  });
+  await dish(sobremesas, 1, 'Tarte de alfarroba', 'Com gelado de figo.', 600, { allergens: ['gluten', 'eggs', 'milk'], available: false });
 
   // --- Stays -----------------------------------------------------------------
   const stays = await business('Casa do Mar', 'casa-do-mar', 'stays', DEMO_LOGINS.stays);
@@ -362,5 +467,5 @@ export async function seedDemo(db) {
     [studio, pt1, sofia, day(0)]
   );
 
-  return { restaurant, stays, appointments: appts, classes: studio };
+  return { restaurant, stays, appointments: appts, classes: studio, photos };
 }
