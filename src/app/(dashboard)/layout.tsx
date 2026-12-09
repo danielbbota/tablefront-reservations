@@ -25,6 +25,16 @@ export default async function DashboardLayout({ children }: { children: React.Re
           { href: '/stays/units', label: t('nav.stays.units'), icon: 'units' },
           { href: '/settings', label: t('nav.settings'), icon: 'settings' },
         ]
+      : type === 'classes'
+        ? [
+            { href: '/classes', label: t('nav.classes.timetable'), icon: 'calendar', exact: true },
+            { href: '/classes/setup', label: t('nav.classes.setup'), icon: 'classes' },
+            { href: '/classes/students', label: t('nav.classes.students'), icon: 'students' },
+            { href: '/team', label: t('nav.team'), icon: 'team' },
+            { href: '/agenda', label: t('nav.classes.private'), icon: 'day' },
+            { href: '/services', label: t('nav.services'), icon: 'services' },
+            { href: '/settings', label: t('nav.settings'), icon: 'settings' },
+          ]
       : type === 'appointments'
         ? [
             { href: '/agenda', label: t('nav.agenda'), icon: 'calendar', exact: true },

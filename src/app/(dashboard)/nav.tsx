@@ -7,6 +7,8 @@ import {
   CalendarDays,
   CalendarRange,
   ClipboardList,
+  Dumbbell,
+  GraduationCap,
   Map,
   Plus,
   Scissors,
@@ -24,6 +26,8 @@ const ICONS = {
   units: BedDouble,
   services: Scissors,
   team: Users,
+  classes: Dumbbell,
+  students: GraduationCap,
 } as const;
 
 export type NavItem = {

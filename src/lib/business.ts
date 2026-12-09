@@ -8,6 +8,7 @@ export const HOME: Record<BusinessType, string> = {
   restaurant: '/',
   stays: '/stays',
   appointments: '/agenda',
+  classes: '/classes',
 };
 
 /** The logged-in owner's business, read under RLS. */
@@ -22,11 +23,12 @@ export async function loadBusiness() {
  * is sent to their own home instead of seeing a screen that makes no sense
  * for them.
  */
-export async function requireBusiness(type: BusinessType) {
+export async function requireBusiness(type: BusinessType | BusinessType[]) {
   const { supabase, business } = await loadBusiness();
   if (!business) notFound();
   const actual = businessTypeOf(business);
-  if (actual !== type) redirect(HOME[actual]);
+  const allowed = Array.isArray(type) ? type : [type];
+  if (!allowed.includes(actual)) redirect(HOME[actual]);
   return { supabase, business };
 }
 
@@ -35,3 +37,6 @@ export function leaveIfNotRestaurant(business: Pick<Restaurant, 'business_type'>
   const actual = businessTypeOf(business);
   if (actual !== 'restaurant') redirect(HOME[actual]);
 }
+
+/** Pages of the appointments product, which a classes business also has. */
+export const APPOINTMENT_PRODUCTS: BusinessType[] = ['appointments', 'classes'];

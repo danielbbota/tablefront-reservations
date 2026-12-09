@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { CalendarPlus, Mail, Phone, Search, StickyNote } from 'lucide-react';
-import { requireBusiness } from '@/lib/business';
+import { APPOINTMENT_PRODUCTS, requireBusiness } from '@/lib/business';
 import { setAppointmentStatus } from '@/app/appointments-actions';
 import { normalizeSlot, nowInTimezone } from '@/lib/availability';
 import { isLiveAppointment } from '@/lib/appointments/slots';
@@ -17,7 +17,7 @@ export default async function AppointmentsListPage({
   const showPast = view === 'past';
   const search = (q ?? '').trim().slice(0, 80);
 
-  const { supabase, business } = await requireBusiness('appointments');
+  const { supabase, business } = await requireBusiness(APPOINTMENT_PRODUCTS);
   const lang = asLang(business.language);
   const t = getT(lang);
   const currency = currencyOf(business);

@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { ArrowLeft, CalendarOff, Clock } from 'lucide-react';
-import { requireBusiness } from '@/lib/business';
+import { APPOINTMENT_PRODUCTS, requireBusiness } from '@/lib/business';
 import { addTimeOff, deleteStaff, deleteTimeOff, saveStaff } from '@/app/appointments-actions';
 import { normalizeSlot, nowInTimezone } from '@/lib/availability';
 import { UUID_RE } from '@/lib/appointments/data';
@@ -21,7 +21,7 @@ export default async function StaffPage({
 }) {
   const { id } = await params;
   const { error, saved } = await searchParams;
-  const { supabase, business } = await requireBusiness('appointments');
+  const { supabase, business } = await requireBusiness(APPOINTMENT_PRODUCTS);
   if (!UUID_RE.test(id)) notFound();
   const t = getT(asLang(business.language));
   const today = nowInTimezone(business.timezone).date;

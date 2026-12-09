@@ -3,14 +3,15 @@ import { createAdminClient } from '@/lib/supabase/admin';
 import { normalizeSlot, nowInTimezone } from '@/lib/availability';
 import { asLang, getT } from '@/lib/i18n';
 import { sendGuestCancellation, sendOwnerCancelNotice } from '@/lib/email';
-import type { Appointment, Booking, Restaurant, StayReservation } from '@/lib/types';
+import type { Appointment, Booking, ClassBooking, Restaurant, StayReservation } from '@/lib/types';
+import { ClassCancel } from './classes';
 import { AppointmentCancel, StayCancel } from './vertical';
 
 /**
  * Public, tokenized guest cancellation page — no login. The unguessable
  * cancel_token (from the confirmation/reminder email) is the credential.
  * Rendered in the language the guest booked in. Restaurant bookings are
- * handled here; stays and appointments in ./vertical.
+ * handled here; stays and appointments in ./vertical, classes in ./classes.
  */
 export default async function CancelPage({
   params,
@@ -56,6 +57,13 @@ export default async function CancelPage({
         .eq('cancel_token', token)
         .maybeSingle<Appointment>();
       if (appointment) return <AppointmentCancel token={token} appointment={appointment} done={!!done} />;
+
+      const { data: classBooking } = await supabase
+        .from('class_bookings')
+        .select('*')
+        .eq('cancel_token', token)
+        .maybeSingle<ClassBooking>();
+      if (classBooking) return <ClassCancel token={token} booking={classBooking} done={!!done} />;
     }
     return card(<p className="text-sm text-espresso">{getT('en')('cancel.notFound')}</p>);
   }
