@@ -250,14 +250,15 @@
           state.horizonDays = cfg.horizonDays || state.horizonDays;
         }
         var type = cfg && cfg.businessType;
-        if (type === 'stays' || type === 'appointments') {
+        if (type === 'stays' || type === 'appointments' || type === 'classes') {
           loadVertical(type, makeContext(cfg));
           return;
         }
         render();
       });
 
-    // What a product script (widget-stays.js, widget-appointments.js) gets.
+    // What a product script (widget-stays.js, widget-appointments.js,
+    // widget-classes.js) gets.
     function makeContext(cfg) {
       var lang = I18N[state.lang] ? state.lang : 'en';
       var locale = LOCALES[lang];
@@ -276,6 +277,9 @@
         mount: mount,
         origin: ORIGIN,
         businessId: restaurantId,
+        // Lets one product hand part of its screen to another's renderer
+        // (classes → private sessions).
+        loadRenderer: loadVertical,
         config: cfg,
         lang: lang,
         locale: locale,

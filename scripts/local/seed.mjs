@@ -8,6 +8,7 @@ export const DEMO_LOGINS = {
   restaurant: 'restaurante@demo.test',
   stays: 'estadias@demo.test',
   appointments: 'marcacoes@demo.test',
+  classes: 'aulas@demo.test',
 };
 
 const day = (offset) => {
@@ -162,5 +163,130 @@ export async function seedDemo(db) {
   await appointment(tiago, corte, 'Corte de cabelo', 30, 1500, 0, '12:00', '12:30', '12:30', { guest: 'André Pinto', status: 'arrived' });
   await appointment(tiago, barba, 'Barba', 20, 1000, 1, '10:00', '10:20', '10:20', { guest: 'Nuno Alves', phone: '+351 919 123 456' });
 
-  return { restaurant, stays, appointments: appts };
+  // --- Classes ---------------------------------------------------------------
+  // A pilates & yoga studio: weekly timetable, three teachers, one class that
+  // is full with a waiting list, new students, and private 1-to-1 sessions.
+  const studio = await business('Estúdio Maré', 'estudio-mare', 'classes', DEMO_LOGINS.classes, {
+    hours: HOURS('08:00', '21:00', ['0']),
+    interval: 15,
+  });
+  const teacher = async (name, title, color, sort) =>
+    (
+      await one(
+        `insert into staff (restaurant_id, name, title, color, sort) values ($1, $2, $3, $4, $5) returning id`,
+        [studio, name, title, color, sort]
+      )
+    ).id;
+  const sofia = await teacher('Sofia', 'Instrutora de Pilates', '#8c4225', 0);
+  const ines = await teacher('Inês', 'Professora de Yoga', '#2f6f8f', 1);
+  const marco = await teacher('Marco', 'Treinador', '#4a7c4e', 2);
+
+  const classType = async (name, level, minutes, capacity, color, description, sort) =>
+    (
+      await one(
+        `insert into class_types (restaurant_id, name, level, duration_minutes, capacity, color, description, sort)
+         values ($1, $2, $3, $4, $5, $6, $7, $8) returning id`,
+        [studio, name, level, minutes, capacity, color, description, sort]
+      )
+    ).id;
+  const mat = await classType('Pilates Mat', 'Todos os níveis', 55, 10, '#c9954a', 'Pilates no solo, com foco em postura e core.', 0);
+  const reformer = await classType('Pilates Reformer', 'Intermédio', 55, 4, '#b85c38', 'Aula em máquinas, grupos pequenos.', 1);
+  const vinyasa = await classType('Yoga Vinyasa', 'Todos os níveis', 75, 12, '#2f6f8f', 'Sequências fluidas ao ritmo da respiração.', 2);
+  const funcional = await classType('Treino Funcional', 'Iniciação', 45, 8, '#4a7c4e', 'Circuito de força e mobilidade.', 3);
+
+  // Mon–Sat timetable. start_date in the past so last week's classes exist too.
+  const slots = [
+    [mat, sofia, '09:00', [1, 3, 5], 'Sala 1'],
+    [reformer, sofia, '18:30', [1, 2, 3, 4, 5], 'Sala Reformer'],
+    [reformer, sofia, '10:30', [2, 4, 6], 'Sala Reformer'],
+    [vinyasa, ines, '19:00', [1, 3], 'Sala 1'],
+    [vinyasa, ines, '10:00', [6], 'Sala 1'],
+    [vinyasa, ines, '08:00', [2, 4], 'Sala 1'],
+    [funcional, marco, '12:30', [1, 2, 3, 4, 5], 'Sala 2'],
+    [mat, sofia, '13:00', [2, 4], 'Sala 1'],
+  ];
+  for (const [type, who, time, days, room] of slots) {
+    for (const dow of days) {
+      await db.query(
+        `insert into class_schedules (restaurant_id, class_type_id, staff_id, day_of_week, start_time, location, start_date)
+         values ($1, $2, $3, $4, $5, $6, $7)`,
+        [studio, type, who, dow, time, room, day(-14)]
+      );
+    }
+  }
+  await db.query(`select ensure_class_sessions($1, $2, $3)`, [studio, day(-14), day(30)]);
+
+  const STUDENTS = [
+    ['Marta Lopes', '+351 912 000 111', 'marta@example.test'],
+    ['Joana Silva', '+351 913 222 333', 'joana@example.test'],
+    ['Pedro Nunes', '+351 911 222 333', 'pedro@example.test'],
+    ['Carla Dias', '+351 938 000 999', 'carla@example.test'],
+    ['Rita Sousa', '+351 916 555 010', 'rita@example.test'],
+    ['Hugo Matos', '+351 917 444 555', 'hugo@example.test'],
+    ['Teresa Pires', '+351 919 123 456', 'teresa@example.test'],
+    ['Emma Becker', '+49 151 000 222', 'emma@example.test'],
+  ];
+  const book = (sessionId, [name, phone, email], today) =>
+    one(`select * from book_class($1, $2, $3, $4, $5, null, 'widget', 'pt', true, false, $6)`, [
+      studio, sessionId, name, phone, email, today,
+    ]);
+  const sessionsOn = async (from, to) =>
+    (
+      await db.query(
+        `select id, date::text as date, capacity, class_type_id from class_sessions
+          where restaurant_id = $1 and date between $2 and $3 order by date, start_time`,
+        [studio, from, to]
+      )
+    ).rows;
+
+  // History: the regulars came last week (and were marked present), so only
+  // genuinely new people show up as NEW from today on.
+  const regulars = STUDENTS.slice(0, 5);
+  for (const [i, s] of (await sessionsOn(day(-7), day(-1))).entries()) {
+    for (const [k, student] of regulars.entries()) {
+      if ((i + k) % 3 === 0 || k >= s.capacity) continue;
+      const b = await book(s.id, student, s.date);
+      await db.query(`update class_bookings set attendance = $2, is_new = false where id = $1`, [
+        b.id, (i + k) % 7 === 0 ? 'no_show' : 'attended',
+      ]);
+    }
+  }
+
+  // Today and the days ahead: a mix of regulars and first-timers.
+  const upcoming = await sessionsOn(day(0), day(6));
+  for (const [i, s] of upcoming.entries()) {
+    const picks = STUDENTS.filter((_, k) => (i * 3 + k) % 4 !== 0).slice(0, s.class_type_id === reformer ? 2 : 5);
+    for (const student of picks) await book(s.id, student, day(0));
+  }
+  // The first Reformer class from today is full, with two people waiting.
+  const fullOne = upcoming.find((s) => s.class_type_id === reformer);
+  if (fullOne) {
+    for (const student of STUDENTS) {
+      await book(fullOne.id, student, day(0)).catch(() => null);
+    }
+  }
+
+  // Private sessions use the appointments side of the same panel.
+  const privateSession = async (name, minutes, price, sort) =>
+    (
+      await one(
+        `insert into services (restaurant_id, name, category, duration_minutes, price_cents, buffer_minutes, sort)
+         values ($1, $2, 'Sessões privadas', $3, $4, 5, $5) returning id`,
+        [studio, name, minutes, price, sort]
+      )
+    ).id;
+  const pt1 = await privateSession('Pilates individual', 55, 4500, 0);
+  const pt2 = await privateSession('Yoga individual', 60, 4000, 1);
+  for (const [who, what] of [[sofia, pt1], [ines, pt2]]) {
+    await db.query(`insert into staff_services (restaurant_id, staff_id, service_id) values ($1, $2, $3)`, [studio, who, what]);
+  }
+  await db.query(
+    `insert into appointments
+       (restaurant_id, service_id, staff_id, date, start_time, end_time, busy_until, service_name,
+        duration_minutes, price_cents, guest_name, guest_phone, guest_email, source, guest_lang)
+     values ($1,$2,$3,$4,'15:00','15:55','16:00','Pilates individual',55,4500,'Hugo Matos','+351 917 444 555','hugo@example.test','manual','pt')`,
+    [studio, pt1, sofia, day(0)]
+  );
+
+  return { restaurant, stays, appointments: appts, classes: studio };
 }
