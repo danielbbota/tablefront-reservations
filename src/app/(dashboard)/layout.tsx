@@ -36,6 +36,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
           ]
         : [
             { href: '/day', label: t('nav.day'), icon: 'day' },
+            { href: '/month', label: t('nav.month'), icon: 'month' },
             { href: '/', label: t('nav.bookings'), icon: 'list' },
             { href: '/bookings/new', label: t('nav.add'), icon: 'plus' },
             { href: '/floor-plan', label: t('nav.floor'), icon: 'map' },

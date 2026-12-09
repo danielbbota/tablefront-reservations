@@ -1,9 +1,11 @@
-import { Clock, Code2, Globe, MapPin } from 'lucide-react';
+import { CalendarX2, Clock, Code2, Globe, MapPin, Trash2 } from 'lucide-react';
 import { createServerSupabase } from '@/lib/supabase/server';
 import CopyButton from '@/components/copy-button';
 import { saveSettings } from '@/app/actions';
-import { asLang, getT, LANGS, type TKey } from '@/lib/i18n';
-import { businessTypeOf, type CapacityRule, type Restaurant } from '@/lib/types';
+import { addClosure, deleteClosure } from '@/app/service-actions';
+import { nowInTimezone } from '@/lib/availability';
+import { asLang, getT, LANGS, LOCALE, type TKey } from '@/lib/i18n';
+import { businessTypeOf, type CapacityRule, type Closure, type Restaurant } from '@/lib/types';
 import VerticalSettings from './vertical-settings';
 
 const input =
@@ -36,6 +38,25 @@ export default async function SettingsPage({
     .is('time_slot', null)
     .returns<CapacityRule[]>();
   const capByDay = new Map((rules ?? []).map((r) => [r.day_of_week, r.max_covers]));
+
+  // Closed dates that are not over yet. No rows on a database without migration 0008.
+  const today = nowInTimezone(restaurant.timezone).date;
+  const { data: closures } = await supabase
+    .from('closures')
+    .select('*')
+    .gte('end_date', today)
+    .order('start_date', { ascending: true })
+    .returns<Closure[]>();
+  const fmtDate = (date: string) => {
+    const [y, m, d] = date.split('-').map(Number);
+    return new Date(Date.UTC(y, m - 1, d)).toLocaleDateString(LOCALE[lang], {
+      weekday: 'short',
+      day: 'numeric',
+      month: 'short',
+      year: 'numeric',
+      timeZone: 'UTC',
+    });
+  };
 
   const timezones = Intl.supportedValuesOf('timeZone');
   if (!timezones.includes(restaurant.timezone)) timezones.unshift(restaurant.timezone);
@@ -138,8 +159,25 @@ export default async function SettingsPage({
         </div>
 
         <div>
+          <label htmlFor="lastBooking" className={label}>{t('settings.lastBooking')}</label>
+          <input
+            id="lastBooking"
+            name="lastBooking"
+            type="number"
+            min={0}
+            max={360}
+            step={5}
+            defaultValue={restaurant.last_booking_minutes ?? ''}
+            placeholder={String(restaurant.slot_interval_minutes)}
+            className={`${input} mt-1 w-full`}
+          />
+          <p className="mt-1 text-xs text-espresso/50">{t('settings.lastBookingHint')}</p>
+        </div>
+
+        <div>
           <h2 className="flex items-center gap-1.5 text-sm font-semibold text-espresso"><Clock size={14} aria-hidden className="text-caramel" />{t('settings.hoursTitle')}</h2>
           <p className="mt-1 text-xs text-espresso/50">{t('settings.hoursHint')}</p>
+          <p className="mt-1 text-xs text-espresso/50">{t('settings.secondServiceHint')}</p>
           <div className="mt-4 space-y-2.5">
             {Array.from({ length: 7 }, (_, d) => {
               const h = restaurant.operating_hours[String(d)] ?? {
@@ -148,10 +186,8 @@ export default async function SettingsPage({
                 closed: true,
               };
               return (
-                <div
-                  key={d}
-                  className="grid grid-cols-[7.5rem_auto_1fr_1fr_1fr] items-center gap-3 rounded-lg px-2 py-1.5 odd:bg-sand/40"
-                >
+                <div key={d} className="rounded-lg px-2 py-1.5 odd:bg-sand/40">
+                <div className="grid grid-cols-[7.5rem_auto_1fr_1fr_1fr] items-center gap-3">
                   <span className="text-sm text-espresso">{t(`days.${d}` as TKey)}</span>
                   <label className="flex items-center gap-1.5 text-xs text-espresso/60">
                     <input type="checkbox" name={`closed_${d}`} defaultChecked={h.closed} className="tf-switch" />
@@ -168,6 +204,26 @@ export default async function SettingsPage({
                     className={input}
                   />
                 </div>
+                <div className="mt-2 grid grid-cols-[7.5rem_auto_1fr_1fr_1fr] items-center gap-3">
+                  <span aria-hidden />
+                  <span className="text-xs text-espresso/60">{t('settings.secondService')}</span>
+                  <input
+                    type="time"
+                    name={`open2_${d}`}
+                    defaultValue={h.open2 ?? ''}
+                    aria-label={`${t(`days.${d}` as TKey)} — ${t('settings.secondService')} (${t('closures.from')})`}
+                    className={input}
+                  />
+                  <input
+                    type="time"
+                    name={`close2_${d}`}
+                    defaultValue={h.close2 ?? ''}
+                    aria-label={`${t(`days.${d}` as TKey)} — ${t('settings.secondService')} (${t('closures.to')})`}
+                    className={input}
+                  />
+                  <span aria-hidden />
+                </div>
+                </div>
               );
             })}
           </div>
@@ -177,6 +233,69 @@ export default async function SettingsPage({
           {t('settings.save')}
         </button>
       </form>
+
+      <div id="closures" className="scroll-mt-24 rounded-2xl border border-linen bg-white p-6 shadow-card">
+        <h2 className="flex items-center gap-1.5 text-sm font-semibold text-espresso">
+          <CalendarX2 size={14} aria-hidden className="text-caramel" />
+          {t('closures.title')}
+        </h2>
+        <p className="mt-1 text-xs text-espresso/50">{t('closures.hint')}</p>
+
+        {(closures ?? []).length === 0 ? (
+          <p className="mt-4 text-sm text-espresso/40">{t('closures.empty')}</p>
+        ) : (
+          <ul className="mt-4 divide-y divide-linen/60">
+            {(closures ?? []).map((c) => (
+              <li key={c.id} className="flex flex-wrap items-center justify-between gap-3 py-2.5 text-sm text-espresso">
+                <span>
+                  <span className="font-medium">
+                    {fmtDate(c.start_date)}
+                    {c.end_date !== c.start_date && ` – ${fmtDate(c.end_date)}`}
+                  </span>
+                  <span className="ml-2 rounded-md bg-sand px-1.5 py-0.5 text-xs font-semibold text-espresso/70">
+                    {c.service === 'all'
+                      ? t('closures.all')
+                      : t(c.service === 'lunch' ? 'service.lunch' : 'service.dinner')}
+                  </span>
+                  {c.note && <span className="ml-2 text-xs text-espresso/50">{c.note}</span>}
+                </span>
+                <form action={deleteClosure.bind(null, c.id)}>
+                  <button className="flex min-h-9 items-center gap-1.5 rounded-full px-3 text-xs font-semibold text-wine transition hover:bg-wine/10">
+                    <Trash2 size={13} aria-hidden />
+                    {t('closures.delete')}
+                  </button>
+                </form>
+              </li>
+            ))}
+          </ul>
+        )}
+
+        <form action={addClosure} className="mt-5 grid grid-cols-2 gap-3 border-t border-linen pt-5 sm:grid-cols-4">
+          <div>
+            <label htmlFor="closureStart" className="block text-xs font-medium text-espresso/70">{t('closures.from')}</label>
+            <input id="closureStart" name="start" type="date" required min={today} className={`${input} mt-1 w-full`} />
+          </div>
+          <div>
+            <label htmlFor="closureEnd" className="block text-xs font-medium text-espresso/70">{t('closures.to')}</label>
+            <input id="closureEnd" name="end" type="date" min={today} className={`${input} mt-1 w-full`} />
+          </div>
+          <div>
+            <label htmlFor="closureService" className="block text-xs font-medium text-espresso/70">{t('closures.service')}</label>
+            <select id="closureService" name="service" defaultValue="all" className={`${input} mt-1 w-full`}>
+              <option value="all">{t('closures.all')}</option>
+              <option value="lunch">{t('service.lunch')}</option>
+              <option value="dinner">{t('service.dinner')}</option>
+            </select>
+          </div>
+          <div>
+            <label htmlFor="closureNote" className="block text-xs font-medium text-espresso/70">{t('closures.note')}</label>
+            <input id="closureNote" name="note" type="text" maxLength={120} className={`${input} mt-1 w-full`} />
+          </div>
+          <button className="col-span-2 min-h-11 w-fit rounded-lg bg-espresso px-5 py-2.5 text-sm font-semibold text-cream transition hover:bg-terracotta active:scale-[0.99] sm:col-span-4">
+            {t('closures.add')}
+          </button>
+        </form>
+      </div>
 
       <div className="rounded-2xl border border-linen bg-white p-6 shadow-card">
         <div className="flex items-center justify-between gap-3">

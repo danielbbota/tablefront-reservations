@@ -3,9 +3,26 @@
 import { useEffect, useMemo, useState, useTransition } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Armchair, Clock, MapPin, Minus, Pencil, Plus, UserCheck, UserPlus, UserX, X } from 'lucide-react';
+import {
+  Armchair,
+  BadgeCheck,
+  ChevronLeft,
+  ChevronRight,
+  Clock,
+  LogOut,
+  MapPin,
+  Minus,
+  Pencil,
+  Plus,
+  StickyNote,
+  UserCheck,
+  UserPlus,
+  UserX,
+  X,
+} from 'lucide-react';
 import { assignBookingTable, createWalkIn, seatWalkIn } from '@/app/floor-actions';
 import { setServiceStatus } from '@/app/actions';
+import { adjustBooking } from '@/app/service-actions';
 import { FLOOR_H, FLOOR_W, type ServiceStatus } from '@/lib/types';
 
 export type MapZone = {
@@ -41,12 +58,18 @@ export type MapBooking = {
   time: string; // "HH:MM"
   serviceStatus: ServiceStatus | null;
   tableIds: string[];
+  note: string | null;
+  /** Earlier visits by the same guest; null when unknown (no phone or email). */
+  visits: number | null;
+  reconfirmed: boolean;
 };
 
 const toMin = (hhmm: string) => {
   const [h, m] = hhmm.split(':').map(Number);
   return h * 60 + m;
 };
+const toHHMM = (min: number) =>
+  `${String(Math.floor(min / 60)).padStart(2, '0')}:${String(min % 60).padStart(2, '0')}`;
 
 const closestTo = (list: MapBooking[], minutes: number) =>
   [...list].sort(
@@ -66,8 +89,9 @@ function occupantNow(bookings: MapBooking[], tableId: string, nowMin: number, tu
   const arrived = assigned.filter((b) => b.serviceStatus === 'arrived');
   if (arrived.length) return closestTo(arrived, nowMin);
   if (nowMin < 0) return undefined;
+  // A party that left has freed the table, whatever the clock says.
   const inWindow = assigned.filter(
-    (b) => toMin(b.time) <= nowMin && nowMin < toMin(b.time) + turn
+    (b) => b.serviceStatus !== 'left' && toMin(b.time) <= nowMin && nowMin < toMin(b.time) + turn
   );
   return closestTo(inWindow, nowMin);
 }
@@ -87,6 +111,7 @@ function nextOn(
         b.serviceStatus !== 'seated' &&
         b.serviceStatus !== 'arrived' &&
         b.serviceStatus !== 'no_show' &&
+        b.serviceStatus !== 'left' &&
         toMin(b.time) > nowMin
     )
     .sort((a, b) => toMin(a.time) - toMin(b.time))[0];
@@ -100,10 +125,12 @@ const STATE_FILL: Record<string, { fill: string; stroke: string; text: string }>
   no_show: { fill: '#7c3a3a', stroke: '#7c3a3a', text: '#ffffff' },
 };
 
-const STATUS_ICON = { arrived: UserCheck, seated: Armchair, no_show: UserX } as const;
+const STATUS_ICON = { arrived: UserCheck, seated: Armchair, left: LogOut, no_show: UserX } as const;
+const STATUSES: ServiceStatus[] = ['arrived', 'seated', 'left', 'no_show'];
 const STATUS_ON: Record<ServiceStatus, string> = {
   arrived: 'border-caramel bg-caramel text-espresso',
   seated: 'border-leaf bg-leaf text-cream',
+  left: 'border-espresso/60 bg-espresso/60 text-cream',
   no_show: 'border-wine bg-wine text-cream',
 };
 
@@ -112,6 +139,7 @@ export default function FloorMap({
   bookings,
   slots,
   turn,
+  interval,
   date,
   initialMinutes,
   isToday,
@@ -121,6 +149,8 @@ export default function FloorMap({
   bookings: MapBooking[];
   slots: string[];
   turn: number;
+  /** Slot length in minutes: the step of the earlier / later buttons. */
+  interval: number;
   date: string;
   initialMinutes: number;
   isToday: boolean;
@@ -189,6 +219,26 @@ export default function FloorMap({
     startTransition(async () => {
       try {
         await setServiceStatus(b.id, st, date);
+      } finally {
+        router.refresh();
+      }
+    });
+  };
+
+  /** Optimistic one-tap edit: a guest more or fewer, a slot earlier or later. */
+  const adjust = (b: MapBooking, field: 'party' | 'time', delta: 1 | -1) => {
+    if (field === 'party') {
+      const party = b.party + delta;
+      if (party < 1 || party > 50) return;
+      setItems((cur) => cur.map((x) => (x.id === b.id ? { ...x, party } : x)));
+    } else {
+      const min = toMin(b.time) + delta * interval;
+      if (min < 0 || min > 23 * 60 + 59) return;
+      setItems((cur) => cur.map((x) => (x.id === b.id ? { ...x, time: toHHMM(min) } : x)));
+    }
+    startTransition(async () => {
+      try {
+        await adjustBooking(b.id, field, delta);
       } finally {
         router.refresh();
       }
@@ -276,10 +326,11 @@ export default function FloorMap({
 
   const statusBtns = (b: MapBooking, big = false) => (
     <span className="flex gap-1">
-      {(['arrived', 'seated', 'no_show'] as ServiceStatus[]).map((st) => {
+      {STATUSES.map((st) => {
         const Icon = STATUS_ICON[st];
         const on = b.serviceStatus === st;
-        const label = st === 'arrived' ? labels.arrived : st === 'seated' ? labels.seated : labels.noshow;
+        const label =
+          st === 'arrived' ? labels.arrived : st === 'seated' ? labels.seated : st === 'left' ? labels.left : labels.noshow;
         return (
           <button
             key={st}
@@ -370,35 +421,86 @@ export default function FloorMap({
                       <li
                         key={b.id}
                         onClick={() => tapRow(b)}
-                        className={`flex cursor-pointer items-center gap-2 px-4 py-2.5 transition-colors ${
+                        className={`cursor-pointer px-4 py-2.5 transition-colors ${
                           isAssigning ? 'bg-caramel/15' : 'hover:bg-sand/30'
-                        }`}
+                        } ${b.serviceStatus === 'left' ? 'opacity-55' : ''}`}
                       >
-                        <div className="min-w-0 flex-1">
-                          <p className="truncate text-sm font-medium text-espresso">
+                        <div className="flex items-center gap-2">
+                          <p className="min-w-0 flex-1 truncate text-sm font-medium text-espresso">
                             {b.name}
                             <span className="tabular ml-1.5 text-espresso/50">× {b.party}</span>
                           </p>
-                          {b.tableIds.length > 0 ? (
-                            <span className="mt-0.5 inline-block rounded bg-sand px-1.5 py-0.5 text-[10px] font-semibold text-espresso/60">
-                              {labels.table} {b.tableIds.map(tableName).filter(Boolean).join('+')}
-                            </span>
-                          ) : (
-                            <span className="mt-0.5 inline-flex items-center gap-1 text-[10px] font-semibold text-terracotta">
-                              <MapPin size={10} aria-hidden />
-                              {labels.assign}
-                            </span>
-                          )}
+                          {statusBtns(b)}
+                          <Link
+                            href={`/bookings/${b.id}/edit`}
+                            onClick={(e) => e.stopPropagation()}
+                            aria-label={labels.edit}
+                            className="flex h-8 w-8 items-center justify-center rounded-full text-espresso/35 transition hover:bg-sand hover:text-terracotta"
+                          >
+                            <Pencil size={13} aria-hidden />
+                          </Link>
                         </div>
-                        {statusBtns(b)}
-                        <Link
-                          href={`/bookings/${b.id}/edit`}
-                          onClick={(e) => e.stopPropagation()}
-                          aria-label={labels.edit}
-                          className="flex h-8 w-8 items-center justify-center rounded-full text-espresso/35 transition hover:bg-sand hover:text-terracotta"
-                        >
-                          <Pencil size={13} aria-hidden />
-                        </Link>
+                        <div className="mt-1 flex items-center gap-1.5">
+                          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5">
+                            {b.tableIds.length > 0 ? (
+                              <span className="inline-block rounded bg-sand px-1.5 py-0.5 text-[10px] font-semibold text-espresso/60">
+                                {labels.table} {b.tableIds.map(tableName).filter(Boolean).join('+')}
+                              </span>
+                            ) : (
+                              <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-terracotta">
+                                <MapPin size={10} aria-hidden />
+                                {labels.assign}
+                              </span>
+                            )}
+                            {b.visits === 0 && (
+                              <span className="rounded bg-caramel/20 px-1.5 py-0.5 text-[10px] font-semibold text-terracotta">
+                                {labels.firstVisit}
+                              </span>
+                            )}
+                            {b.visits !== null && b.visits > 0 && (
+                              <span className="rounded bg-leaf/15 px-1.5 py-0.5 text-[10px] font-semibold text-leaf">
+                                {labels.visits.replace('{n}', String(b.visits))}
+                              </span>
+                            )}
+                            {b.reconfirmed && (
+                              <span
+                                title={labels.reconfirmed}
+                                className="inline-flex items-center gap-1 text-[10px] font-semibold text-leaf"
+                              >
+                                <BadgeCheck size={12} aria-hidden />
+                                <span className="sr-only">{labels.reconfirmed}</span>
+                              </span>
+                            )}
+                          </div>
+                          <span className="flex flex-none gap-0.5" onClick={(e) => e.stopPropagation()}>
+                            {(
+                              [
+                                ['time', -1, ChevronLeft, labels.earlier],
+                                ['time', 1, ChevronRight, labels.later],
+                                ['party', -1, Minus, labels.fewer],
+                                ['party', 1, Plus, labels.more],
+                              ] as const
+                            ).map(([field, delta, Icon, label]) => (
+                              <button
+                                key={`${field}${delta}`}
+                                onClick={() => adjust(b, field, delta)}
+                                aria-label={`${label} — ${b.name}`}
+                                title={label}
+                                className={`flex h-8 w-8 items-center justify-center rounded-lg border border-linen text-espresso/50 transition hover:border-caramel hover:text-espresso active:scale-90 ${
+                                  field === 'party' && delta === -1 ? 'ml-1.5' : ''
+                                }`}
+                              >
+                                <Icon size={13} aria-hidden />
+                              </button>
+                            ))}
+                          </span>
+                        </div>
+                        {b.note && (
+                          <p className="mt-1.5 flex items-start gap-1.5 rounded-lg bg-caramel/10 px-2 py-1.5 text-xs text-espresso">
+                            <StickyNote size={12} aria-hidden className="mt-0.5 flex-none text-terracotta" />
+                            {b.note}
+                          </p>
+                        )}
                       </li>
                     );
                   })}

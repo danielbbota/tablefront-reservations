@@ -2,6 +2,22 @@ export type DayHours = {
   open: string; // "18:00"
   close: string; // "22:00"
   closed: boolean;
+  /** Optional second service the same day (lunch, a break, then dinner). */
+  open2?: string;
+  close2?: string;
+};
+
+/** Lunch or dinner: how the day view, the month view and closures split a day. */
+export type ServiceName = 'lunch' | 'dinner';
+
+/** Dates when nothing (or one service) can be booked. Migration 0008. */
+export type Closure = {
+  id: string;
+  restaurant_id: string;
+  start_date: string; // YYYY-MM-DD
+  end_date: string; // YYYY-MM-DD, inclusive
+  service: 'all' | ServiceName;
+  note: string | null;
 };
 
 /** Keyed by day of week: "0" = Sunday … "6" = Saturday */
@@ -31,6 +47,8 @@ export type Restaurant = {
   default_max_covers: number;
   language: Lang;
   turn_time_minutes: number;
+  /** Minutes before closing of the last bookable slot. null = one slot. (0008) */
+  last_booking_minutes?: number | null;
   brand: Record<string, string>;
   created_at: string;
   business_type?: BusinessType;
@@ -131,10 +149,12 @@ export type Booking = {
   cancel_token: string;
   reminder_sent_at: string | null;
   service_status: ServiceStatus | null;
+  /** When the guest confirmed from the reminder email. (0008) */
+  reconfirmed_at?: string | null;
   created_at: string;
 };
 
-export type ServiceStatus = 'arrived' | 'seated' | 'no_show';
+export type ServiceStatus = 'arrived' | 'seated' | 'left' | 'no_show';
 
 export type Owner = {
   id: string;

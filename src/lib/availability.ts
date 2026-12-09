@@ -1,4 +1,4 @@
-import type { CapacityRule, Restaurant } from './types';
+import type { CapacityRule, Closure, DayHours, Restaurant, ServiceName } from './types';
 
 /** Minutes since midnight for "HH:MM" or "HH:MM:SS". */
 export function toMinutes(hhmm: string): number {
@@ -36,20 +36,64 @@ export function nowInTimezone(timezone: string): { date: string; minutes: number
   };
 }
 
-/** All bookable slot times ("HH:MM") for a restaurant on a given date. */
-export function slotsForDate(restaurant: Restaurant, date: string): string[] {
-  const hours = restaurant.operating_hours[String(dayOfWeek(date))];
-  if (!hours || hours.closed) return [];
+/** Dinner starts here when a day has one continuous service. */
+export const DINNER_FROM = '17:00';
 
-  const open = toMinutes(hours.open);
-  const close = toMinutes(hours.close);
-  const interval = restaurant.slot_interval_minutes;
-  const slots: string[] = [];
-  // Last seating is at closing time minus one interval.
-  for (let t = open; t + interval <= close; t += interval) {
-    slots.push(toHHMM(t));
+const TIME_RE = /^\d{2}:\d{2}/;
+
+/** The day's services as [open, close] minute pairs, in order. */
+export function periodsFor(hours: DayHours | undefined): { open: number; close: number }[] {
+  if (!hours || hours.closed) return [];
+  const periods = [{ open: toMinutes(hours.open), close: toMinutes(hours.close) }];
+  if (hours.open2 && hours.close2 && TIME_RE.test(hours.open2) && TIME_RE.test(hours.close2)) {
+    periods.push({ open: toMinutes(hours.open2), close: toMinutes(hours.close2) });
   }
-  return slots;
+  return periods.filter((p) => p.open < p.close).sort((a, b) => a.open - b.open);
+}
+
+/**
+ * Lunch or dinner for a time on a day. With two services, the second one is
+ * dinner; with one continuous service, dinner starts at DINNER_FROM.
+ */
+export function serviceOf(hours: DayHours | undefined, slot: string): ServiceName {
+  const periods = periodsFor(hours);
+  const min = toMinutes(slot);
+  if (periods.length > 1) return min >= periods[1].open ? 'dinner' : 'lunch';
+  return min >= toMinutes(DINNER_FROM) ? 'dinner' : 'lunch';
+}
+
+/** Is this service (or the whole day, when `service` is omitted) closed on a date? */
+export function isClosed(closures: Closure[], date: string, service?: ServiceName): boolean {
+  return closures.some(
+    (c) =>
+      c.start_date <= date &&
+      date <= c.end_date &&
+      (c.service === 'all' || (service !== undefined && c.service === service))
+  );
+}
+
+/** Closures that touch a date at all (whole day or one service). */
+export function closuresOn(closures: Closure[], date: string): Closure[] {
+  return closures.filter((c) => c.start_date <= date && date <= c.end_date);
+}
+
+/**
+ * All bookable slot times ("HH:MM") for a restaurant on a given date: every
+ * service of that weekday, up to the last booking time, minus closures.
+ */
+export function slotsForDate(restaurant: Restaurant, date: string, closures: Closure[] = []): string[] {
+  const hours = restaurant.operating_hours[String(dayOfWeek(date))];
+  const interval = restaurant.slot_interval_minutes;
+  // Last seating: `last_booking_minutes` before closing, or one slot by default.
+  const gap = restaurant.last_booking_minutes ?? interval;
+  const slots = new Set<number>();
+  for (const { open, close } of periodsFor(hours)) {
+    for (let t = open; t + gap <= close; t += interval) slots.add(t);
+  }
+  return [...slots]
+    .sort((a, b) => a - b)
+    .map(toHHMM)
+    .filter((time) => !isClosed(closures, date, serviceOf(hours, time)));
 }
 
 /**
@@ -93,12 +137,13 @@ export function availabilityForDate(
   restaurant: Restaurant,
   rules: CapacityRule[],
   date: string,
-  bookedBySlot: Map<string, number>
+  bookedBySlot: Map<string, number>,
+  closures: Closure[] = []
 ): SlotAvailability[] {
   const now = nowInTimezone(restaurant.timezone);
   if (date < now.date) return [];
 
-  return slotsForDate(restaurant, date)
+  return slotsForDate(restaurant, date, closures)
     .filter((time) => date !== now.date || toMinutes(time) > now.minutes)
     .map((time) => {
       const cap = resolveMaxCovers(restaurant, rules, date, time);

@@ -47,6 +47,11 @@ function cancelLine(lang: Lang, booking: Booking): string {
   return `${t('email.cancelLine')}\n${appUrl()}/cancel/${booking.cancel_token}`;
 }
 
+function confirmLine(lang: Lang, booking: Booking): string {
+  const t = getT(lang);
+  return `${t('email.reminder.confirmLine')}\n${appUrl()}/confirm/${booking.cancel_token}`;
+}
+
 /**
  * All senders swallow their own errors: a failed email must never fail the
  * booking itself. Callers still await them (serverless kills stray promises).
@@ -83,7 +88,7 @@ export async function sendGuestReminder(restaurant: Restaurant, booking: Booking
     `${t('email.reminder.subject')} — ${restaurant.name}`,
     `${t('email.confirm.hi')} ${booking.guest_name},\n\n${t('email.reminder.body', {
       restaurant: restaurant.name,
-    })}\n\n${bookingSummary(lang, booking)}\n\n${cancelLine(lang, booking)}\n\n${t(
+    })}\n\n${bookingSummary(lang, booking)}\n\n${confirmLine(lang, booking)}\n\n${cancelLine(lang, booking)}\n\n${t(
       'email.confirm.bye'
     )}\n${restaurant.name}`
   );

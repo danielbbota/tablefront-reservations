@@ -5,6 +5,7 @@ import { leaveIfNotRestaurant } from '@/lib/business';
 import { setBookingStatus } from '@/app/actions';
 import { normalizeSlot, nowInTimezone } from '@/lib/availability';
 import { asLang, getT } from '@/lib/i18n';
+import { monthStats } from '@/lib/service';
 import type { Booking, Restaurant } from '@/lib/types';
 
 export default async function BookingsPage({
@@ -29,7 +30,10 @@ export default async function BookingsPage({
 
   let query = supabase.from('bookings').select('*');
   if (search) query = query.ilike('guest_name', `%${search}%`);
-  const [{ data: bookings }, { data: statRows }] = await Promise.all([
+  const monthStart = `${today.slice(0, 7)}-01`;
+  const [my, mm] = today.split('-').map(Number);
+  const monthEnd = new Date(Date.UTC(my, mm, 0)).toISOString().slice(0, 10);
+  const [{ data: bookings }, { data: statRows }, { data: monthRows }] = await Promise.all([
     (showPast
       ? query.lt('date', today).order('date', { ascending: false }).order('time_slot', { ascending: false }).limit(200)
       : query.gte('date', today).order('date', { ascending: true }).order('time_slot', { ascending: true })
@@ -40,7 +44,20 @@ export default async function BookingsPage({
       .eq('status', 'confirmed')
       .gte('date', today)
       .returns<Pick<Booking, 'date' | 'party_size'>[]>(),
+    supabase
+      .from('bookings')
+      .select('party_size, status, service_status')
+      .gte('date', monthStart)
+      .lte('date', monthEnd)
+      .returns<Pick<Booking, 'party_size' | 'status' | 'service_status'>[]>(),
   ]);
+  const month = monthStats(monthRows ?? []);
+  const monthTiles = [
+    { label: t('stats.monthCovers'), value: month.covers },
+    { label: t('stats.monthBookings'), value: month.bookings },
+    { label: t('stats.noShows'), value: month.noShows },
+    { label: t('stats.cancellations'), value: month.cancellations },
+  ];
 
   const todayRows = (statRows ?? []).filter((b) => b.date === today);
   const stats = [
@@ -98,6 +115,19 @@ export default async function BookingsPage({
           </div>
         ))}
       </div>
+
+      <section
+        aria-label={t('stats.month')}
+        className="mt-4 flex flex-wrap items-center gap-x-8 gap-y-3 rounded-2xl border border-linen bg-white px-5 py-4 shadow-card"
+      >
+        <h2 className="text-xs font-semibold uppercase tracking-wider text-espresso/50">{t('stats.month')}</h2>
+        {monthTiles.map((s) => (
+          <p key={s.label} className="flex items-baseline gap-2">
+            <span className="tabular font-serif text-xl font-semibold text-espresso">{s.value}</span>
+            <span className="text-xs text-espresso/60">{s.label}</span>
+          </p>
+        ))}
+      </section>
 
       {error && (
         <p role="alert" className="mt-4 rounded-lg bg-wine/10 px-4 py-2.5 text-sm text-wine">

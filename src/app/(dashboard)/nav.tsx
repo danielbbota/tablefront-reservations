@@ -5,6 +5,7 @@ import { usePathname } from 'next/navigation';
 import {
   BedDouble,
   CalendarDays,
+  CalendarRange as MonthIcon,
   CalendarRange,
   ClipboardList,
   Map,
@@ -16,6 +17,7 @@ import {
 
 const ICONS = {
   day: CalendarDays,
+  month: MonthIcon,
   list: ClipboardList,
   plus: Plus,
   map: Map,
