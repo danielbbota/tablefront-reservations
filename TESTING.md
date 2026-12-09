@@ -132,6 +132,12 @@ dashboard's cookie client is), and the `resend` package mocked so the guest and
 owner emails can be inspected. Every test books its own time slot so tests
 never share covers.
 
+`tests/integration/menu.test.ts` covers the editable menu (migration 0010): the
+owner builds a menu under real RLS, cannot touch another restaurant, a visitor
+reads nothing from the tables, and a photo makes the real round trip through
+Supabase Storage (uploaded by the route, served publicly, shown on the public
+menu, removed afterwards).
+
 ### Expected failures (`it.fails`)
 
 Where today's behaviour is wrong, the booking-flow files contain the test for
