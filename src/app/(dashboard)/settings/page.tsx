@@ -187,7 +187,7 @@ export default async function SettingsPage({
               };
               return (
                 <div key={d} className="rounded-lg px-2 py-1.5 odd:bg-sand/40">
-                <div className="grid grid-cols-[7.5rem_auto_1fr_1fr_1fr] items-center gap-3">
+                <div className="grid grid-cols-[7.5rem_auto_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)] items-center gap-3">
                   <span className="text-sm text-espresso">{t(`days.${d}` as TKey)}</span>
                   <label className="flex items-center gap-1.5 text-xs text-espresso/60">
                     <input type="checkbox" name={`closed_${d}`} defaultChecked={h.closed} className="tf-switch" />
@@ -204,7 +204,7 @@ export default async function SettingsPage({
                     className={input}
                   />
                 </div>
-                <div className="mt-2 grid grid-cols-[7.5rem_auto_1fr_1fr_1fr] items-center gap-3">
+                <div className="mt-2 grid grid-cols-[7.5rem_auto_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)] items-center gap-3">
                   <span aria-hidden />
                   <span className="text-xs text-espresso/60">{t('settings.secondService')}</span>
                   <input

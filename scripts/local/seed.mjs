@@ -37,12 +37,30 @@ export async function seedDemo(db) {
     return row.id;
   }
 
-  // --- Restaurant (the original product, unchanged) -------------------------
-  const restaurant = await business('Girassol Demo', 'girassol-demo', 'restaurant', DEMO_LOGINS.restaurant);
+  // --- Restaurant ------------------------------------------------------------
+  // Lunch and dinner like the real Girassol: 12:00 to 23:30, last table 22:00.
+  const restaurant = await business('Girassol Demo', 'girassol-demo', 'restaurant', DEMO_LOGINS.restaurant, {
+    hours: HOURS('12:00', '23:30'),
+  });
+  await db.query(`update restaurants set last_booking_minutes = 90 where id = $1`, [restaurant]);
+  const table = (name, phone, email, party, offset, time, extra = {}) =>
+    db.query(
+      `insert into bookings (restaurant_id, guest_name, guest_phone, guest_email, party_size, date, time_slot, source, notes, service_status, reconfirmed_at)
+       values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)`,
+      [restaurant, name, phone, email, party, day(offset), time, extra.source ?? 'widget', extra.notes ?? null, extra.status ?? null, extra.reconfirmed ? new Date().toISOString() : null]
+    );
+  // Today: a first visit, a regular (three earlier visits) and a guest who confirmed.
+  await table('Marta Lopes', '+351 912 000 111', 'marta@example.test', 4, 0, '20:00', { notes: 'Alergia a frutos secos' });
+  await table('Rui Tavares', '+351 913 222 333', 'rui@example.test', 2, 0, '20:00', { reconfirmed: true });
+  await table('Família Nunes', '+351 914 444 555', 'nunes@example.test', 6, 0, '13:00', { notes: '1 criança de 2 anos, cadeira alta', source: 'manual' });
+  for (const offset of [-40, -21, -7]) await table('Rui Tavares', '+351 913 222 333', 'rui@example.test', 2, offset, '20:30', { status: 'left' });
+  await table('Pedro Faria', '+351 915 666 777', 'pedro@example.test', 4, -3, '21:00', { status: 'no_show' });
+  await table('Grupo Silva', '+351 916 888 999', 'silva@example.test', 10, 3, '20:00', { notes: 'Aniversário' });
+  await table('Helena Costa', '+351 917 111 222', 'helena@example.test', 3, 5, '13:30');
+  // Closed the day after tomorrow at dinner, and a whole day next week.
   await db.query(
-    `insert into bookings (restaurant_id, guest_name, guest_phone, guest_email, party_size, date, time_slot, source)
-     values ($1, 'Marta Lopes', '+351 912 000 111', 'marta@example.test', 4, $2, '20:00', 'widget')`,
-    [restaurant, day(0)]
+    `insert into closures (restaurant_id, start_date, end_date, service, note) values ($1, $2, $2, 'dinner', 'Jantar privado'), ($1, $3, $3, 'all', 'Folga')`,
+    [restaurant, day(2), day(8)]
   );
 
   // --- Stays -----------------------------------------------------------------
