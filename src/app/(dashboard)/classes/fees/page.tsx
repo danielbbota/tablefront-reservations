@@ -120,7 +120,7 @@ export default async function FeesPage({
 
       <div className="mt-6 flex items-center gap-2">
         {monthLink(addMonths(month, -1), t('fee.prevMonth'), ChevronLeft)}
-        <p className="min-w-0 flex-1 text-center font-serif text-lg font-semibold capitalize text-espresso sm:flex-none sm:px-4">
+        <p className="min-w-0 flex-1 text-center font-serif text-lg font-semibold text-espresso first-letter:uppercase sm:flex-none sm:px-4">
           {monthLabel}
         </p>
         {monthLink(addMonths(month, 1), t('fee.nextMonth'), ChevronRight)}
@@ -138,7 +138,7 @@ export default async function FeesPage({
         {[
           { k: t('fee.received'), v: money(totals.receivedCents), sub: t('fee.paidCount', { n: String(totals.paidCount), total: String(totals.members) }), tone: 'text-leaf' },
           { k: t('fee.outstanding'), v: money(totals.outstandingCents), sub: t('fee.expected', { amount: money(totals.expectedCents) }), tone: 'text-espresso' },
-          { k: t('fee.overdue'), v: money(totals.overdueCents), sub: t('fee.overdueCount', { n: String(totals.overdueCount) }), tone: totals.overdueCount ? 'text-wine' : 'text-espresso' },
+          { k: t('fee.overdue'), v: money(totals.overdueCents), sub: totals.overdueCount === 1 ? t('fee.overdueCount1') : t('fee.overdueCount', { n: String(totals.overdueCount) }), tone: totals.overdueCount ? 'text-wine' : 'text-espresso' },
         ].map((x) => (
           <div key={x.k} className={`${card} p-4`}>
             <dt className="text-xs font-medium text-espresso/60">{x.k}</dt>
@@ -226,7 +226,7 @@ export default async function FeesPage({
                 <p className={`font-medium ${p.active ? 'text-espresso' : 'text-espresso/50 line-through'}`}>{p.name}</p>
                 <p className="mt-0.5 text-xs text-espresso/60">
                   <span className="tabular">{money(p.price_cents)}</span> {t('fee.perMonth')} ·{' '}
-                  {t('fee.plans.students', { n: String(studentsOn(p.id)) })}
+                  {studentsOn(p.id) === 1 ? t('fee.plans.students1') : t('fee.plans.students', { n: String(studentsOn(p.id)) })}
                 </p>
               </div>
               <Link

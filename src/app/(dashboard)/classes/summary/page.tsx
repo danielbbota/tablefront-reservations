@@ -95,7 +95,7 @@ export default async function SummaryPage({ searchParams }: { searchParams: Prom
 
       <div className="mt-6 flex items-center gap-2">
         {monthLink(addMonths(month, -1), t('fee.prevMonth'), ChevronLeft)}
-        <p className="min-w-0 flex-1 text-center font-serif text-lg font-semibold capitalize text-espresso sm:flex-none sm:px-4">
+        <p className="min-w-0 flex-1 text-center font-serif text-lg font-semibold text-espresso first-letter:uppercase sm:flex-none sm:px-4">
           {monthLabel}
         </p>
         {month < current && monthLink(addMonths(month, 1), t('fee.nextMonth'), ChevronRight)}
@@ -146,7 +146,7 @@ export default async function SummaryPage({ searchParams }: { searchParams: Prom
               {[
                 { k: t('fee.received'), v: money(totals.receivedCents), sub: t('fee.paidCount', { n: String(totals.paidCount), total: String(totals.members) }), tone: 'text-leaf' },
                 { k: t('fee.outstanding'), v: money(totals.outstandingCents), sub: t('fee.expected', { amount: money(totals.expectedCents) }), tone: 'text-espresso' },
-                { k: t('fee.overdue'), v: money(totals.overdueCents), sub: t('fee.overdueCount', { n: String(totals.overdueCount) }), tone: totals.overdueCount ? 'text-wine' : 'text-espresso' },
+                { k: t('fee.overdue'), v: money(totals.overdueCents), sub: totals.overdueCount === 1 ? t('fee.overdueCount1') : t('fee.overdueCount', { n: String(totals.overdueCount) }), tone: totals.overdueCount ? 'text-wine' : 'text-espresso' },
               ].map((x) => (
                 <div key={x.k}>
                   <dt className="text-xs font-medium text-espresso/60">{x.k}</dt>

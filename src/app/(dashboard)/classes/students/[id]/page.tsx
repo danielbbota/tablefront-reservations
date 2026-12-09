@@ -245,7 +245,7 @@ export default async function StudentPage({
                 {monthRows.map(({ month, payment, status }) => (
                   <li key={month} className="px-5 py-3.5">
                     <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                      <p className="min-w-0 flex-1 font-medium capitalize text-espresso">{monthLabel(month)}</p>
+                      <p className="min-w-0 flex-1 font-medium text-espresso first-letter:uppercase">{monthLabel(month)}</p>
                       <span className="tabular text-sm text-espresso/70">{money(payment ? payment.amount_cents : (fee ?? 0))}</span>
                       <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${BADGE[status]}`}>
                         {t(`fee.status.${status}` as TKey)}
@@ -379,7 +379,7 @@ export default async function StudentPage({
                 {upcoming.slice(0, 8).map(({ b, s }) => (
                   <li key={b.id}>
                     <Link href={`/classes/${s.id}`} className="flex items-center gap-3 px-5 py-3 text-sm transition hover:bg-sand/30">
-                      <span className="tabular w-28 shrink-0 capitalize text-espresso/70">{dayLabel(s.date, true)}</span>
+                      <span className="tabular w-28 shrink-0 text-espresso/70 first-letter:uppercase">{dayLabel(s.date, true)}</span>
                       <span className="tabular w-12 shrink-0 font-semibold text-espresso">{normalizeSlot(s.start_time)}</span>
                       <span className="min-w-0 flex-1 truncate text-espresso">{s.class_name}</span>
                       {b.enrollment_id && <Repeat size={13} aria-label={t('fee.fixed.title')} className="shrink-0 text-espresso/40" />}

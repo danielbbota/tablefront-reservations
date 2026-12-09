@@ -263,6 +263,8 @@ const en = {
   'sum.byClass': 'Occupancy by class',
   'sum.empty': 'No classes have taken place this month yet.',
   'sum.classLine': '{classes} classes · {booked} of {places} places · {noShows} no-shows',
+  'fee.plans.students1': '1 student',
+  'fee.overdueCount1': '1 student',
 } as const;
 
 type Dict = Record<keyof typeof en, string>;
@@ -528,6 +530,8 @@ const pt: Dict = {
   'sum.byClass': 'Ocupação por aula',
   'sum.empty': 'Ainda não houve aulas neste mês.',
   'sum.classLine': '{classes} aulas · {booked} de {places} lugares · {noShows} faltas',
+  'fee.plans.students1': '1 aluno',
+  'fee.overdueCount1': '1 aluno',
 };
 
 const de: Dict = {
@@ -791,6 +795,8 @@ const de: Dict = {
   'sum.byClass': 'Auslastung pro Kurs',
   'sum.empty': 'In diesem Monat haben noch keine Kurse stattgefunden.',
   'sum.classLine': '{classes} Kurse · {booked} von {places} Plätzen · {noShows} nicht erschienen',
+  'fee.plans.students1': '1 Teilnehmer',
+  'fee.overdueCount1': '1 Teilnehmer',
 };
 
 const fr: Dict = {
@@ -1054,6 +1060,8 @@ const fr: Dict = {
   'sum.byClass': 'Remplissage par cours',
   'sum.empty': 'Aucun cours n’a encore eu lieu ce mois-ci.',
   'sum.classLine': '{classes} cours · {booked} places sur {places} · {noShows} absences',
+  'fee.plans.students1': '1 élève',
+  'fee.overdueCount1': '1 élève',
 };
 
 export const classesDict = { en, pt, de, fr } as const;

@@ -108,7 +108,7 @@ export default async function StudentsPage({
       <>
         <span className="tabular block font-medium text-espresso">{money(r.fee)}</span>
         {badge && (
-          <span className={`mt-1 inline-block rounded-full px-2 py-0.5 text-xs font-semibold ${badge.cls}`}>
+          <span className={`mt-1 inline-block whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-semibold ${badge.cls}`}>
             {badge.text}
           </span>
         )}

@@ -282,7 +282,7 @@ export async function seedDemo(db) {
     const d = new Date();
     return `${new Date(Date.UTC(d.getFullYear(), d.getMonth() - back, 1)).toISOString().slice(0, 10)}`;
   };
-  const member = async (email, planId, fee, paidMonthsBack) => {
+  const paying = async (email, planId, fee, paidMonthsBack) => {
     const st = await one(
       `update class_students set plan_id = $3, fee_cents = $4, member_since = $5
         where restaurant_id = $1 and email = $2 returning id`,
@@ -298,11 +298,11 @@ export async function seedDemo(db) {
     }
     return st.id;
   };
-  const martaId = await member('marta@example.test', p2x, null, [3, 2, 1, 0]);
-  const pedroId = await member('pedro@example.test', livre, null, [3, 2, 1, 0]);
-  await member('joana@example.test', p2x, null, [3, 2, 1]);
-  await member('carla@example.test', p1x, 2500, [3, 2]);
-  await member('rita@example.test', p2x, null, [3, 2, 1]);
+  const martaId = await paying('marta@example.test', p2x, null, [3, 2, 1, 0]);
+  const pedroId = await paying('pedro@example.test', livre, null, [3, 2, 1, 0]);
+  await paying('joana@example.test', p2x, null, [3, 2, 1]);
+  await paying('carla@example.test', p1x, 2500, [3, 2]);
+  await paying('rita@example.test', p2x, null, [3, 2, 1]);
 
   // Fixed weekly places: Marta in Monday's Pilates Mat, Pedro in every Treino Funcional.
   const fixed = async (studentId, typeId, dow) => {
