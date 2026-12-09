@@ -3,8 +3,10 @@ import { E2E_ADMIN_SECRET } from '../../playwright.config';
 import { stagingAdmin } from './fixture';
 
 /**
- * The /admin form shows only the settings the chosen product has: time slots
- * for tables and appointments, a cover cap per slot for tables only.
+ * The /admin form shows only the settings the chosen product has: a cover cap
+ * per slot for tables only. The slot interval is never asked here — new
+ * businesses start on the 30-minute default and the owner changes it in their
+ * own settings.
  */
 test.describe('admin form', () => {
   test.skip(!!process.env.E2E_BASE_URL && !process.env.E2E_ADMIN_SECRET, 'needs E2E_ADMIN_SECRET for an external app');
@@ -16,19 +18,17 @@ test.describe('admin form', () => {
     const covers = page.locator('input[name="defaultMaxCovers"]');
 
     await expect(product).toHaveValue('restaurant');
-    await expect(interval).toBeVisible();
+    await expect(interval).toHaveCount(0);
     await expect(covers).toBeVisible();
 
-    await product.selectOption('appointments');
-    await expect(interval).toBeVisible();
-    await expect(covers).toHaveCount(0);
-
-    await product.selectOption('stays');
-    await expect(interval).toHaveCount(0);
-    await expect(covers).toHaveCount(0);
+    for (const other of ['appointments', 'classes', 'stays']) {
+      await product.selectOption(other);
+      await expect(interval).toHaveCount(0);
+      await expect(covers).toHaveCount(0);
+    }
 
     await product.selectOption('restaurant');
-    await expect(interval).toBeVisible();
+    await expect(interval).toHaveCount(0);
     await expect(covers).toBeVisible();
   });
 
