@@ -14,6 +14,9 @@
 //                  triggers behave exactly as in production.
 //   /auth/v1/...   password sign-in, session refresh, current user, sign-out
 //                  and the admin user endpoints the onboarding API calls.
+//   /storage/v1/... buckets and objects kept in memory: upload and delete
+//                  with the service-role key, public read (the dish photos
+//                  of the menu).
 //
 // Data lives in memory and is reseeded on every start. Nothing here is used
 // in production or by the test suites: it exists to look at the product.
@@ -132,13 +135,26 @@ function limitClause(query) {
   return (limit && /^\d+$/.test(limit) ? ` limit ${limit}` : '') + (offset && /^\d+$/.test(offset) ? ` offset ${offset}` : '');
 }
 
-const pgValue = (value) =>
-  value !== null && typeof value === 'object' ? JSON.stringify(value) : value;
+// "table.column" of every Postgres array column (text[] …), filled at start.
+// PostgREST turns a JSON array into a Postgres array for those; for json/jsonb
+// columns the same JSON array stays JSON.
+const arrayColumns = new Set();
+const pgArray = (items) =>
+  `{${items.map((item) => (item === null ? 'NULL' : JSON.stringify(String(item)))).join(',')}}`;
+
+const pgValue = (value, table, column) => {
+  if (Array.isArray(value) && arrayColumns.has(`${table}.${column}`)) return pgArray(value);
+  return value !== null && typeof value === 'object' ? JSON.stringify(value) : value;
+};
 
 export async function startLocalSupabase({ port = 54321, seed } = {}) {
   const db = await migratedDatabase();
   await db.exec(`alter table auth.users add column password text, add column created_at timestamptz not null default now();`);
   if (seed) await seed(db);
+  const arrays = await db.query(
+    `select table_name, column_name from information_schema.columns where table_schema = 'public' and data_type = 'ARRAY'`
+  );
+  for (const row of arrays.rows) arrayColumns.add(`${row.table_name}.${row.column_name}`);
 
   // One connection: requests take turns, each as its own Postgres role.
   let queue = Promise.resolve();
@@ -276,7 +292,7 @@ export async function startLocalSupabase({ port = 54321, seed } = {}) {
         const tuples = rows.map((row) => {
           const marks = columns.map((column) => {
             if (!(column in row)) return 'default';
-            params.push(pgValue(row[column]));
+            params.push(pgValue(row[column], segments[0], column));
             return `$${params.length}`;
           });
           return `(${marks.join(', ')})`;
@@ -293,7 +309,7 @@ export async function startLocalSupabase({ port = 54321, seed } = {}) {
         sql = `with w as (${insert} returning *) select coalesce(json_agg(r), '[]')::text as body from (select ${returning} from w) r`;
       } else if (req.method === 'PATCH') {
         const sets = Object.entries(body ?? {}).map(([column, value]) => {
-          params.push(pgValue(value));
+          params.push(pgValue(value, segments[0], column));
           return `${ident(column)} = $${params.length}`;
         });
         if (!sets.length) throw httpError(400, 'PGRST100', 'empty update');
@@ -328,6 +344,36 @@ export async function startLocalSupabase({ port = 54321, seed } = {}) {
     });
   }
 
+  // bucket/path -> { bytes, type }. Writes need the service-role key, like a
+  // bucket with no storage policies; reads are public.
+  const objects = new Map();
+  function storage(req, url, rawBody, json) {
+    const path = decodeURIComponent(url.pathname.replace('/storage/v1/', ''));
+    const admin = callerOf(req).role === 'service_role';
+    const denied = { status: 403, body: { statusCode: '403', error: 'Unauthorized', message: 'new row violates row-level security policy' } };
+
+    if (path === 'bucket' && req.method === 'POST') return admin ? { status: 200, body: { name: json?.name } } : denied;
+    if (path.startsWith('object/public/') && (req.method === 'GET' || req.method === 'HEAD')) {
+      const found = objects.get(path.slice('object/public/'.length));
+      if (!found) return { status: 404, body: { statusCode: '404', error: 'not_found', message: 'Object not found' } };
+      return { status: 200, raw: found.bytes, headers: { 'Content-Type': found.type, 'Cache-Control': 'public, max-age=31536000' } };
+    }
+    if (path.startsWith('object/') && req.method === 'POST') {
+      if (!admin) return denied;
+      const key = path.slice('object/'.length);
+      if (objects.has(key)) return { status: 400, body: { statusCode: '409', error: 'Duplicate', message: 'The resource already exists' } };
+      objects.set(key, { bytes: rawBody, type: String(req.headers['content-type'] ?? 'application/octet-stream') });
+      return { status: 200, body: { Key: key, Id: randomUUID() } };
+    }
+    if (path.startsWith('object/') && req.method === 'DELETE') {
+      if (!admin) return denied;
+      const bucket = path.slice('object/'.length);
+      const removed = (json?.prefixes ?? []).filter((name) => objects.delete(`${bucket}/${name}`));
+      return { status: 200, body: removed.map((name) => ({ name, bucket_id: bucket })) };
+    }
+    return { status: 404, body: { message: `storage: ${req.method} ${path} is not implemented locally` } };
+  }
+
   const CORS = {
     'Access-Control-Allow-Origin': '*',
     'Access-Control-Allow-Methods': 'GET, POST, PATCH, DELETE, HEAD, OPTIONS',
@@ -344,7 +390,9 @@ export async function startLocalSupabase({ port = 54321, seed } = {}) {
     }
     const chunks = [];
     for await (const chunk of req) chunks.push(chunk);
-    const raw = Buffer.concat(chunks).toString('utf8');
+    const rawBody = Buffer.concat(chunks);
+    const isJson = !req.headers['content-type'] || String(req.headers['content-type']).includes('json');
+    const raw = isJson ? rawBody.toString('utf8') : '';
     let body = null;
     try {
       body = raw ? JSON.parse(raw) : null;
@@ -360,8 +408,14 @@ export async function startLocalSupabase({ port = 54321, seed } = {}) {
       let out;
       if (url.pathname.startsWith('/auth/v1/')) out = await exclusive(() => auth(req, url, body ?? {}));
       else if (url.pathname.startsWith('/rest/v1/')) out = await exclusive(() => rest(req, url, body));
+      else if (url.pathname.startsWith('/storage/v1/')) out = storage(req, url, rawBody, body);
       else out = { status: 404, body: { message: 'not found' } };
 
+      if (out.raw) {
+        res.writeHead(out.status, { ...CORS, ...(out.headers ?? {}) });
+        res.end(req.method === 'HEAD' ? undefined : out.raw);
+        return;
+      }
       res.writeHead(out.status, { 'Content-Type': 'application/json', ...CORS, ...(out.headers ?? {}) });
       res.end(out.body === null || req.method === 'HEAD' ? undefined : JSON.stringify(out.body));
     } catch (err) {
@@ -383,6 +437,8 @@ export async function startLocalSupabase({ port = 54321, seed } = {}) {
     url: `http://127.0.0.1:${server.address().port}`,
     anonKey: ANON_KEY,
     serviceRoleKey: SERVICE_ROLE_KEY,
+    /** Put a file in the in-memory storage (demo photos). */
+    putObject: (key, bytes, type) => objects.set(key, { bytes, type }),
     /** Serve something else from the same port (the widget demo page). */
     route: (handler) => extraRoutes.push(handler),
     close: () => new Promise((resolve) => server.close(resolve)),

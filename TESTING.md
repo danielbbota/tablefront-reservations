@@ -97,6 +97,13 @@ in `npm run test:unit` with no network:
   account → signed webhook → confirmed + emails once; expiry, Stripe failure,
   replay, live-mode and "not connected yet" paths.
 
+- `menu-db.test.ts` – migration 0010 (editable menu): defaults and CHECKs, a
+  dish cannot sit in another restaurant's section, RLS per tenant, nothing for
+  `anon`, cascades. `menu.test.ts` covers the rest without a database:
+  translations and fallbacks, photo paths, what the website gets, the public
+  `/api/public/menu` route and the photo upload route (owner only, real image
+  bytes only, own folder, bucket created on first use).
+
 The other new unit files are pure logic or request validation:
 `stays-pricing-availability`, `stays-ical` (parsing, sync planning, export),
 `stays-sync` (which feed URLs the server will fetch), `stays-api-validation`,
@@ -124,6 +131,12 @@ RLS through `ownerClient()` (anon key + password sign-in, exactly what the
 dashboard's cookie client is), and the `resend` package mocked so the guest and
 owner emails can be inspected. Every test books its own time slot so tests
 never share covers.
+
+`tests/integration/menu.test.ts` covers the editable menu (migration 0010): the
+owner builds a menu under real RLS, cannot touch another restaurant, a visitor
+reads nothing from the tables, and a photo makes the real round trip through
+Supabase Storage (uploaded by the route, served publicly, shown on the public
+menu, removed afterwards).
 
 ### Expected failures (`it.fails`)
 

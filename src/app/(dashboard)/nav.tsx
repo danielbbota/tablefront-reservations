@@ -15,6 +15,7 @@ import {
   Scissors,
   Settings,
   Users,
+  UtensilsCrossed,
   Wallet,
   ChartColumn,
 } from 'lucide-react';
@@ -25,6 +26,7 @@ const ICONS = {
   list: ClipboardList,
   plus: Plus,
   map: Map,
+  menu: UtensilsCrossed,
   settings: Settings,
   calendar: CalendarRange,
   units: BedDouble,
