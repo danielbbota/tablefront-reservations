@@ -41,7 +41,7 @@ export default async function TeamPage({
       )}
       {notice && <p className="mt-4 rounded-lg bg-leaf/10 px-4 py-2.5 text-sm text-leaf">{notice}</p>}
 
-      <div className="mt-6 grid gap-6 lg:grid-cols-[1fr_22rem]">
+      <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-[1fr_22rem]">
         <div>
           {team.length === 0 ? (
             <div className="flex flex-col items-center gap-3 rounded-2xl border border-linen bg-white p-14 text-center text-sm text-espresso/40 shadow-card">
@@ -51,7 +51,7 @@ export default async function TeamPage({
               {t('team.empty')}
             </div>
           ) : (
-            <ul className="grid gap-4 sm:grid-cols-2">
+            <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               {team.map((s) => {
                 const count = (links ?? []).filter((l) => l.staff_id === s.id).length;
                 return (

@@ -155,7 +155,7 @@ export default async function StaffPage({
               return (
                 <div
                   key={d}
-                  className="grid grid-cols-[7.5rem_auto_1fr_1fr] items-center gap-3 rounded-lg px-2 py-1.5 odd:bg-sand/40"
+                  className="grid grid-cols-2 items-center gap-x-2 gap-y-1.5 rounded-lg px-2 py-1.5 odd:bg-sand/40 sm:grid-cols-[7.5rem_auto_1fr_1fr] sm:gap-3 [&>label]:justify-end sm:[&>label]:justify-start [&_input:not([type=checkbox])]:w-full [&_input:not([type=checkbox])]:min-w-0"
                 >
                   <span className="text-sm text-espresso">{t(`days.${d}` as TKey)}</span>
                   <label className="flex items-center gap-1.5 text-xs text-espresso/60">

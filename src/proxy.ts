@@ -52,7 +52,8 @@ export async function proxy(request: NextRequest) {
 export const config = {
   matcher: [
     // Everything except public API, cron, Stripe webhook, admin, the guest
-    // cancel and payment pages, widget scripts and static assets.
-    '/((?!api/public|api/admin|api/cron|api/stripe|admin|cancel|confirm/|pay/|widget[\\w-]*\\.js|_next/static|_next/image|favicon\\.ico).*)',
+    // cancel and payment pages, widget scripts, static assets and the
+    // home-screen app files (manifest + icons, fetched without the session).
+    '/((?!api/public|api/admin|api/cron|api/stripe|admin|cancel|confirm/|pay/|widget[\\w-]*\\.js|_next/static|_next/image|favicon\\.ico|manifest\\.webmanifest|icons/|icon\\.svg).*)',
   ],
 };

@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono, Playfair_Display } from "next/font/google";
 import "./globals.css";
 
@@ -20,6 +20,20 @@ const playfair = Playfair_Display({
 export const metadata: Metadata = {
   title: "TableFront — Reservations",
   description: "Commission-free reservations for restaurants, stays and appointments by TableFront.",
+  // Home-screen app on iOS: full screen, own title and icon.
+  appleWebApp: { capable: true, title: "TableFront", statusBarStyle: "default" },
+  icons: { apple: "/icons/apple-touch-icon.png" },
+  // Older iOS only opens full screen with the Apple-prefixed tag.
+  other: { "apple-mobile-web-app-capable": "yes" },
+};
+
+// viewport-fit=cover lets the page reach under the notch and the home
+// indicator; the header and the bottom bar add the safe-area insets back.
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+  themeColor: "#f5efe0",
 };
 
 export default function RootLayout({
