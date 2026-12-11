@@ -110,6 +110,8 @@
 
   function render(ctx) {
     var el = ctx.el;
+    // An older cached widget.js has no dateField: fall back to the bare input.
+    var dateField = ctx.dateField || function (input) { return input; };
     var fmt = ctx.fmt;
     var S = I18N[ctx.lang] || I18N.en;
     var root = ctx.root;
@@ -193,7 +195,7 @@
       var rest = el('div', {}, [
         el('div', { class: 'tf-row' }, [
           el('div', {}, [el('label', { class: 'tf-label', text: S.professional }), staffSelect]),
-          el('div', {}, [el('label', { class: 'tf-label', text: S.date }), dateInput]),
+          el('div', {}, [el('label', { class: 'tf-label', text: S.date }), dateField(dateInput)]),
         ]),
         el('label', { class: 'tf-label', text: S.time }),
         slotsMsg,

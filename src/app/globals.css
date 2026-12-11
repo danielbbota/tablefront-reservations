@@ -214,3 +214,61 @@ html {
     overscroll-behavior-y: none;
   }
 }
+
+/*
+ * Date fields read day/month/year (see date-field.tsx). The native input keeps
+ * working underneath; its own text, written in the browser's order, is hidden
+ * and its picker button is stretched over the whole field.
+ */
+.tf-date {
+  position: relative;
+  display: inline-block;
+  vertical-align: middle;
+}
+.tf-date > input {
+  width: 100%;
+  min-width: 9.5rem;
+  margin: 0;
+  color: transparent;
+  caret-color: transparent;
+}
+.tf-date > input::-webkit-datetime-edit,
+.tf-date > input::-webkit-date-and-time-value {
+  opacity: 0;
+}
+.tf-date > input::-webkit-calendar-picker-indicator {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.tf-date-text {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0 0.75rem;
+  pointer-events: none;
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  color: var(--tf-espresso, #1a1208);
+}
+.tf-date-text[data-empty] > span {
+  opacity: 0.45;
+}
+.tf-date-text > svg {
+  flex: none;
+  opacity: 0.55;
+}
+@media (max-width: 767px) {
+  .tf-date-text {
+    font-size: 1rem;
+  }
+}

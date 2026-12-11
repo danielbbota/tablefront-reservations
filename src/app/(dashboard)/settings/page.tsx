@@ -7,6 +7,7 @@ import { nowInTimezone } from '@/lib/availability';
 import { asLang, getT, LANGS, LOCALE, type TKey } from '@/lib/i18n';
 import { businessTypeOf, type CapacityRule, type Closure, type Restaurant } from '@/lib/types';
 import VerticalSettings from './vertical-settings';
+import DateField from '@/app/(dashboard)/date-field';
 
 const input =
   'rounded-lg border border-linen bg-white px-2.5 py-2 text-sm text-espresso focus:border-caramel focus:outline-none focus:ring-2 focus:ring-caramel/30';
@@ -273,11 +274,11 @@ export default async function SettingsPage({
         <form action={addClosure} className="mt-5 grid grid-cols-2 gap-3 border-t border-linen pt-5 sm:grid-cols-4">
           <div>
             <label htmlFor="closureStart" className="block text-xs font-medium text-espresso/70">{t('closures.from')}</label>
-            <input id="closureStart" name="start" type="date" required min={today} className={`${input} mt-1 w-full`} />
+            <DateField id="closureStart" name="start"  required min={today} className={`${input} mt-1 w-full`} />
           </div>
           <div>
             <label htmlFor="closureEnd" className="block text-xs font-medium text-espresso/70">{t('closures.to')}</label>
-            <input id="closureEnd" name="end" type="date" min={today} className={`${input} mt-1 w-full`} />
+            <DateField id="closureEnd" name="end"  min={today} className={`${input} mt-1 w-full`} />
           </div>
           <div>
             <label htmlFor="closureService" className="block text-xs font-medium text-espresso/70">{t('closures.service')}</label>

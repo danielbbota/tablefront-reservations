@@ -21,6 +21,7 @@ import {
   type StayUnit,
 } from '@/lib/types';
 import UnitForm from '../unit-form';
+import DateField from '@/app/(dashboard)/date-field';
 
 const input =
   'mt-1 w-full rounded-lg border border-linen bg-white px-3 py-2.5 text-sm text-espresso focus:border-caramel focus:outline-none focus:ring-2 focus:ring-caramel/30';
@@ -134,11 +135,11 @@ export default async function StayUnitPage({
           <form action={addStayRate.bind(null, unit.id)} className="grid grid-cols-2 gap-4 sm:grid-cols-4">
             <div>
               <label htmlFor="rateStart" className={label}>{t('common.from')}</label>
-              <input id="rateStart" name="start" type="date" required className={input} />
+              <DateField id="rateStart" name="start"  required className={input} />
             </div>
             <div>
               <label htmlFor="rateEnd" className={label}>{t('stay.rates.lastNight')}</label>
-              <input id="rateEnd" name="end" type="date" required className={input} />
+              <DateField id="rateEnd" name="end"  required className={input} />
             </div>
             <div>
               <label htmlFor="ratePrice" className={label}>{t('stay.units.price', { currency })}</label>

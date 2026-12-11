@@ -12,6 +12,7 @@ import {
 import { normalizeSlot, nowInTimezone } from '@/lib/availability';
 import { asLang, getT, type TKey } from '@/lib/i18n';
 import type { ClassSchedule, ClassType, Staff } from '@/lib/types';
+import DateField from '@/app/(dashboard)/date-field';
 
 const input =
   'mt-1 w-full rounded-lg border border-linen bg-white px-3 py-2.5 text-sm text-espresso focus:border-caramel focus:outline-none focus:ring-2 focus:ring-caramel/30';
@@ -394,10 +395,9 @@ export default async function ClassSetupPage({
                       <label htmlFor="slotEnd" className={label}>
                         {t('cls.sched.until')} <span className={optional}>({t('common.optional')})</span>
                       </label>
-                      <input
+                      <DateField
                         id="slotEnd"
                         name="endDate"
-                        type="date"
                         min={editingSlot.start_date}
                         defaultValue={editingSlot.end_date ?? ''}
                         className={input}
@@ -454,13 +454,13 @@ export default async function ClassSetupPage({
                   <div className="grid grid-cols-2 gap-4">
                     <div>
                       <label htmlFor="schedStart" className={label}>{t('cls.sched.from')}</label>
-                      <input id="schedStart" name="startDate" type="date" defaultValue={today} className={input} />
+                      <DateField id="schedStart" name="startDate"  defaultValue={today} className={input} />
                     </div>
                     <div>
                       <label htmlFor="schedEnd" className={label}>
                         {t('cls.sched.until')} <span className={optional}>({t('common.optional')})</span>
                       </label>
-                      <input id="schedEnd" name="endDate" type="date" min={today} className={input} />
+                      <DateField id="schedEnd" name="endDate"  min={today} className={input} />
                     </div>
                   </div>
                   <button className={primary}>{t('cls.sched.add')}</button>
@@ -476,7 +476,7 @@ export default async function ClassSetupPage({
                 <div className="grid grid-cols-2 gap-4">
                   <div>
                     <label htmlFor="oneDate" className={label}>{t('form.date')}</label>
-                    <input id="oneDate" name="date" type="date" required min={today} className={input} />
+                    <DateField id="oneDate" name="date"  required min={today} className={input} />
                   </div>
                   <div>
                     <label htmlFor="oneTime" className={label}>{t('cls.sched.time')}</label>
