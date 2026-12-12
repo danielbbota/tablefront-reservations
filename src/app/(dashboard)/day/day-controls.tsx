@@ -3,6 +3,7 @@
 import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
+import DateField from '@/app/(dashboard)/date-field';
 
 /**
  * Calendar navigation for the day view: previous/next arrows, a native
@@ -40,8 +41,7 @@ export default function DayControls({
       <button type="button" onClick={() => shift(-1)} aria-label="Previous day" className={btn}>
         <ChevronLeft size={16} aria-hidden />
       </button>
-      <input
-        type="date"
+      <DateField
         value={date}
         onChange={(e) => e.target.value && router.push(`/day?date=${e.target.value}${suffix}`)}
         className="rounded-lg border border-linen bg-white px-3 py-2 text-sm text-espresso focus:border-caramel focus:outline-none focus:ring-2 focus:ring-caramel/30"

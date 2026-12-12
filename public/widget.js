@@ -91,6 +91,18 @@
     'background:#fff;color:#1e1e1e;}',
     '.tf-input:focus,.tf-select:focus,.tf-textarea:focus{outline:2px solid ',
     'var(--tf-accent,#8c4225);outline-offset:-1px;border-color:transparent;}',
+    // Date fields read day/month/year: the native input works underneath, its
+    // own text (written in the browser's order) is hidden. See dateField().
+    '.tf-date{position:relative;display:block;}',
+    '.tf-date>input{color:transparent;caret-color:transparent;}',
+    '.tf-date>input::-webkit-datetime-edit,.tf-date>input::-webkit-date-and-time-value{opacity:0;}',
+    '.tf-date>input::-webkit-calendar-picker-indicator{position:absolute;inset:0;width:100%;',
+    'height:100%;margin:0;padding:0;opacity:0;cursor:pointer;}',
+    '.tf-date-text{position:absolute;inset:0;display:flex;align-items:center;',
+    'justify-content:space-between;gap:.5rem;padding:0 .75rem;pointer-events:none;',
+    'font-size:.9rem;font-variant-numeric:tabular-nums;white-space:nowrap;color:#1e1e1e;}',
+    '.tf-date-text[data-empty]>span{opacity:.45;}',
+    '.tf-date-text>svg{flex:none;opacity:.55;}',
     '.tf-row{display:flex;gap:.6rem;}',
     '.tf-row>*{flex:1;min-width:0;}',
     '.tf-slots{display:grid;grid-template-columns:repeat(auto-fill,minmax(4.4rem,1fr));',
@@ -153,6 +165,61 @@
       node.appendChild(c);
     });
     return node;
+  }
+
+  // Calendar dates are shown day/month/year. A native date input writes its
+  // text in the order of the browser's language (month first on a US-English
+  // browser), so the field shows this text over it instead.
+  function displayDate(iso) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || '');
+    return m ? m[3] + '/' + m[2] + '/' + m[1] : '';
+  }
+
+  // Wraps a native date input. The input keeps its value, min/max, events and
+  // system calendar; call input.tfSync() after setting input.value in code.
+  function dateField(input) {
+    var label = el('span', {});
+    var text = el('span', { class: 'tf-date-text', 'aria-hidden': 'true' }, [label]);
+    var ns = 'http://www.w3.org/2000/svg';
+    var svg = document.createElementNS(ns, 'svg');
+    svg.setAttribute('viewBox', '0 0 24 24');
+    svg.setAttribute('width', '15');
+    svg.setAttribute('height', '15');
+    svg.setAttribute('fill', 'none');
+    svg.setAttribute('stroke', 'currentColor');
+    svg.setAttribute('stroke-width', '2');
+    svg.setAttribute('stroke-linecap', 'round');
+    var path = document.createElementNS(ns, 'path');
+    path.setAttribute('d', 'M8 2v4M16 2v4M3 10h18M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z');
+    svg.appendChild(path);
+    text.appendChild(svg);
+
+    function sync() {
+      var shown = displayDate(input.value);
+      label.textContent = shown || '\u2013 \u2013 / \u2013 \u2013 / \u2013 \u2013 \u2013 \u2013';
+      if (shown) text.removeAttribute('data-empty');
+      else text.setAttribute('data-empty', '');
+    }
+    function open() {
+      try {
+        input.showPicker();
+      } catch (e) {
+        // Older browsers: the field still works with its own control.
+      }
+    }
+    input.tfSync = sync;
+    input.addEventListener('change', sync);
+    input.addEventListener('input', sync);
+    input.addEventListener('click', open);
+    input.addEventListener('keydown', function (e) {
+      // Typing would fill the hidden native segments in the browser's order.
+      if (/^\d$/.test(e.key) || e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowDown') {
+        e.preventDefault();
+        open();
+      }
+    });
+    sync();
+    return el('span', { class: 'tf-date' }, [input, text]);
   }
 
   function isoDate(d) {
@@ -286,6 +353,7 @@
         el: el,
         fmt: fmt,
         isoDate: isoDate,
+        dateField: dateField,
         // Shared strings: name, phone, email, genericError, loadError.
         T: T,
         addCss: function (css) {
@@ -467,7 +535,7 @@
 
       var form = el('form', {}, [
         el('div', { class: 'tf-row' }, [
-          el('div', {}, [el('label', { class: 'tf-label', text: T('date') }), dateInput]),
+          el('div', {}, [el('label', { class: 'tf-label', text: T('date') }), dateField(dateInput)]),
           el('div', {}, [el('label', { class: 'tf-label', text: T('guests') }), partySelect]),
         ]),
         el('label', { class: 'tf-label', text: T('time') }),

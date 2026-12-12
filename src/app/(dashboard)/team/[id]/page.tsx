@@ -7,6 +7,7 @@ import { normalizeSlot, nowInTimezone } from '@/lib/availability';
 import { UUID_RE } from '@/lib/appointments/data';
 import { asLang, getT, type TKey } from '@/lib/i18n';
 import type { Service, Staff, StaffService, StaffTimeOff } from '@/lib/types';
+import DateField from '@/app/(dashboard)/date-field';
 
 const input =
   'rounded-lg border border-linen bg-white px-2.5 py-2 text-sm text-espresso focus:border-caramel focus:outline-none focus:ring-2 focus:ring-caramel/30';
@@ -218,7 +219,7 @@ export default async function StaffPage({
         <form action={addTimeOff.bind(null, member.id)} className="mt-4 grid gap-3 sm:grid-cols-[1fr_1fr_1fr]">
           <div>
             <label htmlFor="off-date" className="block text-xs font-medium text-espresso/70">{t('form.date')}</label>
-            <input id="off-date" name="date" type="date" required min={today} className={`${input} mt-1 w-full`} />
+            <DateField id="off-date" name="date"  required min={today} className={`${input} mt-1 w-full`} />
           </div>
           <div>
             <label htmlFor="off-start" className="block text-xs font-medium text-espresso/70">{t('common.from')}</label>

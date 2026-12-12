@@ -3,6 +3,7 @@
 import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
+import DateField from '@/app/(dashboard)/date-field';
 
 /**
  * Date navigation for the appointments calendar: previous / next day, a
@@ -40,8 +41,7 @@ export default function AgendaControls({
       <button type="button" onClick={() => shift(-1)} aria-label={labels.previous} className={btn}>
         <ChevronLeft size={16} aria-hidden />
       </button>
-      <input
-        type="date"
+      <DateField
         value={date}
         aria-label={labels.pick}
         onChange={(e) => e.target.value && router.push(`${base}?date=${e.target.value}`)}

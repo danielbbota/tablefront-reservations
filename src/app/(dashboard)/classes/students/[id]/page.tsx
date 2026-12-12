@@ -36,6 +36,7 @@ import {
   type ClassType,
   type Staff,
 } from '@/lib/types';
+import DateField from '@/app/(dashboard)/date-field';
 
 const input =
   'mt-1 w-full rounded-lg border border-linen bg-white px-3 py-2.5 text-sm text-espresso focus:border-caramel focus:outline-none focus:ring-2 focus:ring-caramel/30';
@@ -286,7 +287,7 @@ export default async function StudentPage({
                           </div>
                           <div>
                             <label htmlFor={`paidOn-${month}`} className={label}>{t('fee.paidDate')}</label>
-                            <input id={`paidOn-${month}`} name="paidOn" type="date" required max={today} defaultValue={today} className={input} />
+                            <DateField id={`paidOn-${month}`} name="paidOn"  required max={today} defaultValue={today} className={input} />
                           </div>
                           <div>
                             <label htmlFor={`method-${month}`} className={label}>{t('fee.methodLabel')}</label>
@@ -451,7 +452,7 @@ export default async function StudentPage({
               </div>
               <div>
                 <label htmlFor="memberSince" className={label}>{t('fee.student.since')}</label>
-                <input id="memberSince" name="memberSince" type="date" defaultValue={student.member_since ?? ''} className={input} />
+                <DateField id="memberSince" name="memberSince"  defaultValue={student.member_since ?? ''} className={input} />
               </div>
             </div>
             <p className={hint}>{t('fee.student.customHint')}</p>

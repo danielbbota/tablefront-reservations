@@ -106,6 +106,8 @@
 
   window.TableFrontWidget.register('stays', function (ctx) {
     var el = ctx.el;
+    // An older cached widget.js has no dateField: fall back to the bare input.
+    var dateField = ctx.dateField || function (input) { return input; };
     var fmt = ctx.fmt;
     var cfg = ctx.config || {};
     var S = I18N[ctx.lang] || I18N.en;
@@ -293,6 +295,7 @@
         if (!state.checkOut || state.checkOut <= state.checkIn) {
           state.checkOut = addDays(state.checkIn, 1);
           outInput.value = state.checkOut;
+          if (outInput.tfSync) outInput.tfSync();
         }
       }
       search();
@@ -308,8 +311,8 @@
 
     var form = el('form', {}, [
       el('div', { class: 'tf-row' }, [
-        el('div', {}, [el('label', { class: 'tf-label', text: S.checkIn }), inInput]),
-        el('div', {}, [el('label', { class: 'tf-label', text: S.checkOut }), outInput]),
+        el('div', {}, [el('label', { class: 'tf-label', text: S.checkIn }), dateField(inInput)]),
+        el('div', {}, [el('label', { class: 'tf-label', text: S.checkOut }), dateField(outInput)]),
       ]),
       el('label', { class: 'tf-label', text: S.guests }),
       guestSelect,

@@ -8,6 +8,7 @@ import { isLive } from '@/lib/stays/availability';
 import { guestLabel, isChannelSource, sourceLabel } from '@/lib/stays/display';
 import { setStayReservationStatus, updateStayReservation } from '@/app/stays-actions';
 import { currencyOf, type StayReservation, type StayUnit } from '@/lib/types';
+import DateField from '@/app/(dashboard)/date-field';
 
 const input =
   'mt-1 w-full rounded-lg border border-linen bg-white px-3 py-2.5 text-sm text-espresso focus:border-caramel focus:outline-none focus:ring-2 focus:ring-caramel/30 disabled:bg-sand/60 disabled:text-espresso/60';
@@ -97,11 +98,11 @@ export default async function EditStayReservationPage({
         <div className="grid grid-cols-2 gap-4">
           <div>
             <label htmlFor="checkIn" className={label}>{t('stay.checkIn')}</label>
-            <input id="checkIn" name="checkIn" type="date" required defaultValue={res.check_in} disabled={channel} className={input} />
+            <DateField id="checkIn" name="checkIn"  required defaultValue={res.check_in} disabled={channel} className={input} />
           </div>
           <div>
             <label htmlFor="checkOut" className={label}>{t('stay.checkOut')}</label>
-            <input id="checkOut" name="checkOut" type="date" required defaultValue={res.check_out} disabled={channel} className={input} />
+            <DateField id="checkOut" name="checkOut"  required defaultValue={res.check_out} disabled={channel} className={input} />
           </div>
         </div>
         <div className="grid grid-cols-2 gap-4">

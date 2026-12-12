@@ -5,6 +5,7 @@ import { asLang, getT } from '@/lib/i18n';
 import { addDays, isIsoDate } from '@/lib/stays/dates';
 import { createStayBlock, createStayReservation, deleteStayBlock } from '@/app/stays-actions';
 import { currencyOf, type StayBlock, type StayUnit } from '@/lib/types';
+import DateField from '@/app/(dashboard)/date-field';
 
 const input =
   'mt-1 w-full rounded-lg border border-linen bg-white px-3 py-2.5 text-sm text-espresso focus:border-caramel focus:outline-none focus:ring-2 focus:ring-caramel/30';
@@ -72,11 +73,11 @@ export default async function NewStayReservationPage({
           <div className="grid grid-cols-2 gap-4">
             <div>
               <label htmlFor="checkIn" className={label}>{t('stay.checkIn')}</label>
-              <input id="checkIn" name="checkIn" type="date" required defaultValue={checkIn} className={input} />
+              <DateField id="checkIn" name="checkIn"  required defaultValue={checkIn} className={input} />
             </div>
             <div>
               <label htmlFor="checkOut" className={label}>{t('stay.checkOut')}</label>
-              <input id="checkOut" name="checkOut" type="date" required defaultValue={checkOut} className={input} />
+              <DateField id="checkOut" name="checkOut"  required defaultValue={checkOut} className={input} />
             </div>
           </div>
           <div className="grid grid-cols-2 gap-4">
@@ -142,11 +143,11 @@ export default async function NewStayReservationPage({
           <div className="grid grid-cols-2 gap-4">
             <div>
               <label htmlFor="blockStart" className={label}>{t('common.from')}</label>
-              <input id="blockStart" name="start" type="date" required className={input} />
+              <DateField id="blockStart" name="start"  required className={input} />
             </div>
             <div>
               <label htmlFor="blockEnd" className={label}>{t('stay.block.until')}</label>
-              <input id="blockEnd" name="end" type="date" required className={input} />
+              <DateField id="blockEnd" name="end"  required className={input} />
             </div>
           </div>
           <div>
