@@ -22,7 +22,7 @@ export const metadata: Metadata = {
   description: "Commission-free reservations for restaurants, stays and appointments by TableFront.",
   // Home-screen app on iOS: full screen, own title and icon.
   appleWebApp: { capable: true, title: "TableFront", statusBarStyle: "default" },
-  icons: { apple: "/icons/apple-touch-icon.png" },
+  icons: { apple: "/icons/apple-touch-icon.png?v=2" },
   // Older iOS only opens full screen with the Apple-prefixed tag.
   other: { "apple-mobile-web-app-capable": "yes" },
 };
