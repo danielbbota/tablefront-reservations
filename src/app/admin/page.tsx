@@ -27,9 +27,9 @@ export default function AdminPage() {
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<CreateResult | null>(null);
   const [product, setProduct] = useState<Product>('restaurant');
-  // Time slots exist for tables and appointments, not for nights; a cover cap
-  // per slot only exists for tables.
-  const hasSlots = product !== 'stays';
+  // A cover cap per slot only exists for tables. The slot interval is not asked
+  // here: every business starts on the API default (30 min) and the owner
+  // changes it later in their own settings.
   const hasCovers = product === 'restaurant';
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
@@ -50,7 +50,6 @@ export default function AdminPage() {
         language: f.get('language'),
         // Left out when the product has no such setting, so the API applies
         // its own defaults instead of receiving a 0 from a missing field.
-        ...(hasSlots ? { slotIntervalMinutes: Number(f.get('slotInterval')) } : {}),
         ...(hasCovers ? { defaultMaxCovers: Number(f.get('defaultMaxCovers')) } : {}),
         ownerEmail: f.get('ownerEmail'),
         ownerPassword: f.get('ownerPassword'),
@@ -127,18 +126,12 @@ export default function AdminPage() {
               </select>
             </div>
           </div>
-          {hasSlots && (
+          {hasCovers && (
             <div className="grid grid-cols-2 gap-4">
               <div>
-                <label className={label}>Slot interval (min)</label>
-                <input name="slotInterval" type="number" defaultValue={30} min={15} max={120} className={input} />
+                <label className={label}>Max covers/slot</label>
+                <input name="defaultMaxCovers" type="number" defaultValue={20} min={0} className={input} />
               </div>
-              {hasCovers && (
-                <div>
-                  <label className={label}>Max covers/slot</label>
-                  <input name="defaultMaxCovers" type="number" defaultValue={20} min={0} className={input} />
-                </div>
-              )}
             </div>
           )}
           <div className="grid grid-cols-2 gap-4">
