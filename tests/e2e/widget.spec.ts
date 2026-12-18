@@ -14,6 +14,14 @@ test.describe('guest booking widget (embedded on a third-party page)', () => {
         <script src="${baseURL}/widget.js" async></script>
       </body></html>`);
 
+    // The host page learns about the booking from an event, not by watching the DOM.
+    await page.evaluate(() => {
+      (window as unknown as { booked: unknown[] }).booked = [];
+      document.addEventListener('tablefront:booked', (e) => {
+        (window as unknown as { booked: unknown[] }).booked.push((e as CustomEvent).detail);
+      });
+    });
+
     const widget = page.locator('[data-tablefront-widget]');
     const dateInput = widget.locator('input[type="date"]');
     await expect(dateInput).toBeVisible();
@@ -34,6 +42,9 @@ test.describe('guest booking widget (embedded on a third-party page)', () => {
 
     await expect(widget.getByRole('heading', { name: 'Booking confirmed!' })).toBeVisible();
     await expect(widget.getByText(`${date} at 20:30 for 3 guests`)).toBeVisible();
+    expect(await page.evaluate(() => (window as unknown as { booked: unknown[] }).booked)).toEqual([
+      { date, time: '20:30', party: '3 guests' },
+    ]);
 
     const { data } = await stagingAdmin()
       .from('bookings')
@@ -58,4 +69,36 @@ test.describe('guest booking widget (embedded on a third-party page)', () => {
     const body = await avail.json();
     expect(body.slots.find((s: { time: string }) => s.time === '20:30')).toEqual({ time: '20:30', remaining: 21 });
   });
+
+  // iOS Safari zooms into any field under 16px, then the host page scrolls sideways.
+  for (const width of [320, 375, 430]) {
+    test(`on a ${width}px phone every field is 16px or more and nothing overflows`, async ({ browser, baseURL }) => {
+      const fx = readFixture();
+      const context = await browser.newContext({ viewport: { width, height: 800 }, hasTouch: true, isMobile: true });
+      const page = await context.newPage();
+      await page.setContent(`
+        <!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"></head><body style="margin:0">
+          <div data-tablefront-widget data-restaurant="${fx.restaurantId}" style="padding:0 16px"></div>
+          <script src="${baseURL}/widget.js" async></script>
+        </body></html>`);
+      const widget = page.locator('[data-tablefront-widget]');
+      await widget.locator('input[type="date"]').fill(isoDateFromNow(6));
+      await expect(widget.locator('.tf-slot').first()).toBeVisible();
+
+      const sizes = await widget.locator('input, select, textarea').evaluateAll((els) =>
+        els.map((el) => parseFloat(getComputedStyle(el).fontSize)),
+      );
+      expect(sizes.length).toBeGreaterThanOrEqual(6);
+      for (const size of sizes) expect(size).toBeGreaterThanOrEqual(16);
+
+      const overflow = await page.evaluate(() => {
+        const vw = document.documentElement.clientWidth;
+        const host = document.querySelector('[data-tablefront-widget]')!;
+        const wide = [...host.shadowRoot!.querySelectorAll('*')].filter((el) => el.getBoundingClientRect().right > vw + 0.5);
+        return { scroll: document.documentElement.scrollWidth - vw, wide: wide.length };
+      });
+      expect(overflow).toEqual({ scroll: 0, wide: 0 });
+      await context.close();
+    });
+  }
 });
