@@ -17,6 +17,10 @@
  *   --tf-accent  brand color for buttons/selection (default #8c4225)
  *   --tf-font    font-family (default: inherit from the page)
  *   --tf-radius  corner radius (default 10px)
+ *
+ * When a restaurant booking is confirmed the mount div fires
+ * `tablefront:booked` (bubbles, composed) with detail { date, time, party }:
+ *   document.addEventListener('tablefront:booked', function (e) { ... });
  */
 (function () {
   'use strict';
@@ -152,6 +156,16 @@
     '@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;}',
     '.tf-check circle,.tf-check path{stroke-dashoffset:0;}}',
     '@media (max-width:420px){.tf-row{flex-direction:column;gap:0;}}',
+    // Phones: iOS Safari zooms into any field under 16px and the host page is
+    // left scrolling sideways. Kept last so it wins over the .9rem rules above.
+    '@media (pointer:coarse),(max-width:767px){',
+    '.tf-input,.tf-select,.tf-textarea,.tf-date,.tf-date>input,.tf-date>span{font-size:16px;}',
+    '.tf-input,.tf-select,.tf-date>input{min-height:48px;}',
+    '.tf-slot{font-size:15px;min-height:44px;}',
+    '.tf-btn{font-size:16px;min-height:50px;}',
+    '.tf-label{font-size:.875rem;}',
+    '.tf-card{max-width:none;}}',
+    ':host{display:block;max-width:100%;overflow-x:clip;}',
   ].join('');
 
   function el(tag, attrs, children) {
@@ -604,6 +618,13 @@
                 el('p', { text: fmt(T('confirmedBody'), { date: b.date, time: b.time, party: party }) }),
               ])
             );
+            // Lets the host site react (analytics, thank-you page) without
+            // watching the shadow DOM for .tf-done.
+            mount.dispatchEvent(new CustomEvent('tablefront:booked', {
+              bubbles: true,
+              composed: true,
+              detail: { date: b.date, time: b.time, party: party },
+            }));
           })
           .catch(function () {
             submitBtn.disabled = false;
