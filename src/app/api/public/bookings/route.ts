@@ -7,6 +7,7 @@ import {
   toMinutes,
 } from '@/lib/availability';
 import { corsJson, corsPreflight } from '@/lib/cors';
+import { contactUsResponse, isCustomerBlocked } from '@/lib/customers';
 import { sendGuestConfirmation, sendOwnerNotification } from '@/lib/email';
 import {
   BOOKING_HORIZON_DAYS,
@@ -113,6 +114,7 @@ export async function POST(req: NextRequest) {
         409
       );
     }
+    if (isCustomerBlocked(error)) return contactUsResponse(lang ?? restaurant.language);
     console.error('[bookings] create failed:', error);
     return corsJson({ error: 'Could not create the booking. Please try again.' }, 500);
   }

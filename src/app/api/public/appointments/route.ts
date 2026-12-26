@@ -24,6 +24,8 @@ import {
   type Service,
 } from '@/lib/types';
 
+import { contactUsResponse, isCustomerBlocked } from '@/lib/customers';
+
 export async function OPTIONS() {
   return corsPreflight();
 }
@@ -147,6 +149,7 @@ export async function POST(req: NextRequest) {
       appointment = data;
       break;
     }
+    if (isCustomerBlocked(error)) return contactUsResponse(guestLang);
     if (error && !error.message.includes('SLOT_TAKEN')) {
       console.error('[appointments] create failed:', error);
       return corsJson({ error: 'Could not create the appointment. Please try again.' }, 500);
