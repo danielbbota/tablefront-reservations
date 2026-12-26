@@ -18,6 +18,7 @@ import {
   UtensilsCrossed,
   Wallet,
   ChartColumn,
+  Contact,
 } from 'lucide-react';
 
 const ICONS = {
@@ -36,6 +37,7 @@ const ICONS = {
   students: GraduationCap,
   fees: Wallet,
   summary: ChartColumn,
+  customers: Contact,
 } as const;
 
 export type NavItem = {
