@@ -187,7 +187,13 @@ export default async function BookingsPage({
                     >
                       {initials(b.guest_name)}
                     </span>
-                    <span className="font-medium">{b.guest_name}</span>
+                    {b.customer_id ? (
+                      <Link href={`/customers/${b.customer_id}`} title={t('cust.open')} className="font-medium hover:text-terracotta hover:underline">
+                        {b.guest_name}
+                      </Link>
+                    ) : (
+                      <span className="font-medium">{b.guest_name}</span>
+                    )}
                   </div>
                 </td>
                 <td className="whitespace-nowrap px-4 py-3.5">{b.date}</td>

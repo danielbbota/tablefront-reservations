@@ -97,6 +97,9 @@ in `npm run test:unit` with no network:
   account → signed webhook → confirmed + emails once; expiry, Stripe failure,
   replay, live-mode and "not connected yet" paths.
 
+- `customers-db.test.ts` – migration 0012 (customer base): one customer per
+  email or phone across tables, appointments and stays, the stats view, the
+  online block, tenant isolation and erase on request.
 - `menu-db.test.ts` – migration 0010 (editable menu): defaults and CHECKs, a
   dish cannot sit in another restaurant's section, RLS per tenant, nothing for
   `anon`, cascades. `menu.test.ts` covers the rest without a database:

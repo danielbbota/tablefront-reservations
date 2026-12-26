@@ -61,6 +61,8 @@ export type MapBooking = {
   note: string | null;
   /** Earlier visits by the same guest; null when unknown (no phone or email). */
   visits: number | null;
+  /** Customer record marks: blocked, warning, VIP, no-shows. */
+  marks: { key: string; text: string; cls: string }[];
   reconfirmed: boolean;
 };
 
@@ -452,6 +454,11 @@ export default function FloorMap({
                                 {labels.assign}
                               </span>
                             )}
+                            {b.marks.map((m) => (
+                              <span key={m.key} className={`rounded px-1.5 py-0.5 text-[10px] font-semibold ${m.cls}`}>
+                                {m.text}
+                              </span>
+                            ))}
                             {b.visits === 0 && (
                               <span className="rounded bg-caramel/20 px-1.5 py-0.5 text-[10px] font-semibold text-terracotta">
                                 {labels.firstVisit}
