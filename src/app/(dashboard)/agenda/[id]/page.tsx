@@ -1,3 +1,4 @@
+import CustomerStrip from '@/components/customer-strip';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { ArrowLeft } from 'lucide-react';
@@ -62,6 +63,7 @@ export default async function EditAppointmentPage({
       <p className="mt-1.5 text-sm text-espresso/60">
         {appt.guest_name} — {appt.date}, {normalizeSlot(appt.start_time)}–{normalizeSlot(appt.end_time)}
       </p>
+      <CustomerStrip customerId={appt.customer_id} t={t} className="mt-4" />
 
       {error && (
         <p role="alert" className="mt-4 rounded-lg bg-wine/10 px-4 py-2.5 text-sm text-wine">

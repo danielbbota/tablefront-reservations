@@ -23,6 +23,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
           { href: '/stays/reservations', label: t('nav.stays.reservations'), icon: 'list' },
           { href: '/stays/new', label: t('nav.stays.new'), icon: 'plus' },
           { href: '/stays/units', label: t('nav.stays.units'), icon: 'units' },
+          { href: '/customers', label: t('nav.customers'), icon: 'customers' },
           { href: '/settings', label: t('nav.settings'), icon: 'settings' },
         ]
       : type === 'classes'
@@ -44,6 +45,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
             { href: '/agenda/new', label: t('nav.appts.new'), icon: 'plus' },
             { href: '/services', label: t('nav.services'), icon: 'services' },
             { href: '/team', label: t('nav.team'), icon: 'team' },
+            { href: '/customers', label: t('nav.customers'), icon: 'customers' },
             { href: '/settings', label: t('nav.settings'), icon: 'settings' },
           ]
         : [
@@ -51,6 +53,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
             { href: '/month', label: t('nav.month'), icon: 'month' },
             { href: '/', label: t('nav.bookings'), icon: 'list' },
             { href: '/bookings/new', label: t('nav.add'), icon: 'plus' },
+            { href: '/customers', label: t('nav.customers'), icon: 'customers' },
             { href: '/floor-plan', label: t('nav.floor'), icon: 'map' },
             { href: '/menu', label: t('nav.menu'), icon: 'menu' },
             { href: '/settings', label: t('nav.settings'), icon: 'settings' },

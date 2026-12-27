@@ -1,3 +1,4 @@
+import CustomerStrip from '@/components/customer-strip';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { ExternalLink, Info } from 'lucide-react';
@@ -80,6 +81,8 @@ export default async function EditStayReservationPage({
             : `${t('pay.paidOnline')}: ${formatMoney(res.paid_cents, res.currency, lang)}`}
         </p>
       )}
+
+      <CustomerStrip customerId={res.customer_id} t={t} className="mt-4" />
 
       <form
         action={updateStayReservation.bind(null, res.id)}

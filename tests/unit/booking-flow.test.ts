@@ -347,6 +347,22 @@ describe('2. a booking is rejected when the slot cap is reached', () => {
     expect(emailsSend).not.toHaveBeenCalled();
   });
 
+  it('a blocked customer (migration 0012) is told to contact the business, in their language, with no reason given', async () => {
+    const spy = vi
+      .spyOn(db, 'callRpc')
+      .mockReturnValueOnce({ data: null, error: { code: 'P0001', message: 'CUSTOMER_BLOCKED' } } as never);
+    const res = await book({ lang: 'pt' });
+    spy.mockRestore();
+    expect(res.status).toBe(403);
+    expect(await res.json()).toEqual({
+      error: 'Não foi possível concluir esta reserva online. Por favor contacte-nos diretamente.',
+      code: 'CONTACT_BUSINESS',
+    });
+    expect(res.headers.get('access-control-allow-origin')).toBe('*');
+    expect(bookingsAt(A.id as string, MONDAY, '19:00')).toHaveLength(0);
+    expect(emailsSend).not.toHaveBeenCalled();
+  });
+
   it('accepts a party that lands exactly on the cap, then refuses even one more cover', async () => {
     seedBooking({ party_size: 8 });
     expect((await book({ partySize: 2 })).status).toBe(201);

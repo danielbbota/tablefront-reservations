@@ -150,6 +150,8 @@ export type BookingSource = 'widget' | 'manual';
 
 export type Booking = {
   id: string;
+  /** The customer record this belongs to (migration 0012); none for a walk-in. */
+  customer_id?: string | null;
   restaurant_id: string;
   guest_name: string;
   guest_phone: string;
@@ -246,6 +248,8 @@ export type StayIcalFeed = {
 
 export type StayReservation = {
   id: string;
+  /** The customer record this belongs to (migration 0012); none for a walk-in. */
+  customer_id?: string | null;
   restaurant_id: string;
   unit_id: string;
   check_in: string; // YYYY-MM-DD
@@ -335,6 +339,8 @@ export type AppointmentServiceStatus = 'arrived' | 'completed' | 'no_show';
 
 export type Appointment = {
   id: string;
+  /** The customer record this belongs to (migration 0012); none for a walk-in. */
+  customer_id?: string | null;
   restaurant_id: string;
   service_id: string | null;
   staff_id: string;
@@ -508,4 +514,47 @@ export type ClassEnrollment = {
   student_id: string;
   schedule_id: string;
   created_at: string;
+};
+
+// ---------------------------------------------------------------------------
+// Customer base (migration 0012)
+// ---------------------------------------------------------------------------
+
+export type Customer = {
+  id: string;
+  restaurant_id: string;
+  name: string;
+  email: string;
+  phone: string;
+  vip: boolean;
+  notes: string | null;
+  block_level: 'none' | 'warn' | 'blocked';
+  block_reason: string | null;
+  created_at: string;
+};
+
+/** A row of the customer_stats view. */
+export type CustomerStats = {
+  customer_id: string;
+  visits: number;
+  no_shows: number;
+  cancellations: number;
+  upcoming: number;
+  last_visit: string | null;
+  next_visit: string | null;
+};
+
+/** A row of the customer_reservations view: any reservation, one shape. */
+export type CustomerReservation = {
+  customer_id: string | null;
+  kind: 'booking' | 'appointment' | 'stay';
+  id: string;
+  date: string;
+  time: string | null;
+  end_date: string | null;
+  guests: number;
+  label: string | null;
+  status: 'confirmed' | 'cancelled' | 'pending_payment';
+  no_show: boolean;
+  source: string;
 };

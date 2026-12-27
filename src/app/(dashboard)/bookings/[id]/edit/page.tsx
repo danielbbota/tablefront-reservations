@@ -1,3 +1,4 @@
+import CustomerStrip from '@/components/customer-strip';
 import { notFound } from 'next/navigation';
 import { createServerSupabase } from '@/lib/supabase/server';
 import { leaveIfNotRestaurant } from '@/lib/business';
@@ -46,6 +47,7 @@ export default async function EditBookingPage({
       <p className="mt-1.5 text-sm text-espresso/60">
         {booking.guest_name} — {booking.date}, {normalizeSlot(booking.time_slot)}
       </p>
+      <CustomerStrip customerId={booking.customer_id} t={t} className="mt-4" />
 
       {error && (
         <p className="mt-4 rounded-lg bg-wine/10 px-4 py-2.5 text-sm text-wine">{error}</p>

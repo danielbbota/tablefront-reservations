@@ -5,6 +5,7 @@ import { appointmentsDict } from './i18n-appointments';
 import { classesDict } from './i18n-classes';
 import { serviceDict } from './i18n-service';
 import { menuDict } from './i18n-menu';
+import { customersDict } from './i18n-customers';
 
 export const LANGS: Record<Lang, string> = {
   en: 'English',
@@ -655,10 +656,10 @@ const baseDict = {
  * i18n-classes.ts).
  */
 const dict = {
-  en: { ...baseDict.en, ...sharedDict.en, ...staysDict.en, ...appointmentsDict.en, ...classesDict.en, ...serviceDict.en, ...menuDict.en },
-  pt: { ...baseDict.pt, ...sharedDict.pt, ...staysDict.pt, ...appointmentsDict.pt, ...classesDict.pt, ...serviceDict.pt, ...menuDict.pt },
-  de: { ...baseDict.de, ...sharedDict.de, ...staysDict.de, ...appointmentsDict.de, ...classesDict.de, ...serviceDict.de, ...menuDict.de },
-  fr: { ...baseDict.fr, ...sharedDict.fr, ...staysDict.fr, ...appointmentsDict.fr, ...classesDict.fr, ...serviceDict.fr, ...menuDict.fr },
+  en: { ...baseDict.en, ...sharedDict.en, ...staysDict.en, ...appointmentsDict.en, ...classesDict.en, ...serviceDict.en, ...menuDict.en, ...customersDict.en },
+  pt: { ...baseDict.pt, ...sharedDict.pt, ...staysDict.pt, ...appointmentsDict.pt, ...classesDict.pt, ...serviceDict.pt, ...menuDict.pt, ...customersDict.pt },
+  de: { ...baseDict.de, ...sharedDict.de, ...staysDict.de, ...appointmentsDict.de, ...classesDict.de, ...serviceDict.de, ...menuDict.de, ...customersDict.de },
+  fr: { ...baseDict.fr, ...sharedDict.fr, ...staysDict.fr, ...appointmentsDict.fr, ...classesDict.fr, ...serviceDict.fr, ...menuDict.fr, ...customersDict.fr },
 } as const;
 
 export type TKey = keyof (typeof dict)['en'];

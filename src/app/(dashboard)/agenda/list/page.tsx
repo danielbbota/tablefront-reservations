@@ -178,7 +178,13 @@ export default async function AppointmentsListPage({
                         {initials(a.guest_name)}
                       </span>
                       <div className="min-w-0">
-                        <span className="font-medium">{a.guest_name}</span>
+                        {a.customer_id ? (
+                      <Link href={`/customers/${a.customer_id}`} title={t('cust.open')} className="font-medium hover:text-terracotta hover:underline">
+                        {a.guest_name}
+                      </Link>
+                    ) : (
+                      <span className="font-medium">{a.guest_name}</span>
+                    )}
                         {a.notes && (
                           <span className="mt-0.5 flex max-w-44 items-start gap-1.5 text-xs text-espresso/50">
                             <StickyNote size={12} aria-hidden className="mt-0.5 flex-none text-caramel" />

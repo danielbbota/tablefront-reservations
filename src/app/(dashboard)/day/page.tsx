@@ -5,6 +5,7 @@ import { leaveIfNotRestaurant } from '@/lib/business';
 import { setServiceStatus } from '@/app/actions';
 import { adjustBooking } from '@/app/service-actions';
 import { priorVisits } from '@/lib/service';
+import { customerMarks } from '@/components/customer-marks';
 import {
   closuresOn,
   isClosed,
@@ -20,6 +21,8 @@ import type {
   BookingTable,
   CapacityRule,
   Closure,
+  Customer,
+  CustomerStats,
   FloorElement,
   FloorTable,
   FloorZone,
@@ -180,6 +183,25 @@ export default async function DayPage({
   const history = [...new Map([...(byPhone.data ?? []), ...(byEmail.data ?? [])].map((h) => [h.id, h])).values()];
   const visits = priorVisits(active, history);
 
+  // Customer records of today's guests: block / warning, VIP and no-shows.
+  const customerIds = [...new Set(active.map((b) => b.customer_id).filter((id): id is string => !!id))];
+  const [{ data: customerRows }, { data: customerStatRows }] = customerIds.length
+    ? await Promise.all([
+        supabase.from('customers').select('id, vip, block_level, block_reason').in('id', customerIds)
+          .returns<Pick<Customer, 'id' | 'vip' | 'block_level' | 'block_reason'>[]>(),
+        supabase.from('customer_stats').select('customer_id, visits, no_shows').in('customer_id', customerIds)
+          .returns<Pick<CustomerStats, 'customer_id' | 'visits' | 'no_shows'>[]>(),
+      ])
+    : [{ data: [] }, { data: [] }];
+  const customerOf = new Map((customerRows ?? []).map((c) => [c.id, c]));
+  const customerStatsOf = new Map((customerStatRows ?? []).map((s) => [s.customer_id, s]));
+  const marksOf = (b: Pick<Booking, 'customer_id'>) => {
+    const customer = b.customer_id ? customerOf.get(b.customer_id) : undefined;
+    return customer
+      ? customerMarks({ customer, stats: customerStatsOf.get(customer.id), t, regular: false })
+      : [];
+  };
+
   const mapBookings: MapBooking[] = active.map((b) => ({
     id: b.id,
     name: b.guest_name,
@@ -189,6 +211,7 @@ export default async function DayPage({
     tableIds: tablesByBooking.get(b.id) ?? [],
     note: b.notes,
     visits: visits.get(b.id) ?? null,
+    marks: marksOf(b),
     reconfirmed: !!b.reconfirmed_at,
   }));
 
@@ -439,8 +462,19 @@ export default async function DayPage({
                   >
                     <div className="min-w-0">
                       <p className="flex flex-wrap items-center gap-x-2 gap-y-1 font-medium text-espresso">
-                        {b.guest_name}
+                        {b.customer_id ? (
+                          <Link href={`/customers/${b.customer_id}`} title={t('cust.open')} className="hover:text-terracotta hover:underline">
+                            {b.guest_name}
+                          </Link>
+                        ) : (
+                          b.guest_name
+                        )}
                         <span className="tabular text-espresso/50">× {b.party_size}</span>
+                        {marksOf(b).map((m) => (
+                          <span key={m.key} className={`rounded-md px-1.5 py-0.5 text-xs font-semibold ${m.cls}`}>
+                            {m.text}
+                          </span>
+                        ))}
                         {b.table_number && (
                           <span className="rounded-md bg-sand px-1.5 py-0.5 text-xs font-semibold text-espresso/70">
                             {t('bookings.table')} {b.table_number}

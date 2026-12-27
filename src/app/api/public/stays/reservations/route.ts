@@ -16,6 +16,8 @@ import {
   type StayUnit,
 } from '@/lib/types';
 
+import { contactUsResponse, isCustomerBlocked } from '@/lib/customers';
+
 export async function OPTIONS() {
   return corsPreflight();
 }
@@ -143,6 +145,7 @@ export async function POST(req: NextRequest) {
         409
       );
     }
+    if (isCustomerBlocked(error)) return contactUsResponse(lang ?? business.language);
     console.error('[stays] create failed:', error);
     return corsJson({ error: 'Could not create the reservation. Please try again.' }, 500);
   }
