@@ -107,7 +107,7 @@ export function MobileNav({ items, moreLabel }: { items: NavItem[]; moreLabel: s
   const restActive = rest.some((i) => i.href === activeHref);
 
   const tab = (active: boolean) =>
-    `flex h-full min-h-[3.75rem] w-full flex-col items-center gap-1 px-1 pb-1.5 pt-2 text-center text-[11px] font-medium leading-tight ${
+    `flex h-full min-h-[3.75rem] w-full flex-col items-center gap-1 px-0.5 pb-1.5 pt-2 text-center text-[10.5px] font-medium leading-tight tracking-tight ${
       active ? 'text-espresso' : 'text-espresso/55'
     }`;
   const pill = (active: boolean) =>

@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { CalendarPlus, Mail, Phone, Search } from 'lucide-react';
 import { requireBusiness } from '@/lib/business';
 import { nowInTimezone } from '@/lib/availability';
+import { displayDate } from '@/lib/date-display';
 import { asLang, getT } from '@/lib/i18n';
 import { formatMoney } from '@/lib/money';
 import { isLive } from '@/lib/stays/availability';
@@ -107,7 +108,87 @@ export default async function StayReservationsPage({
         />
       </form>
 
-      <div className="mt-4 overflow-x-auto rounded-2xl border border-linen bg-white shadow-card">
+      {/* Phones: one card per reservation, nothing to scroll sideways. */}
+      <ul className="mt-4 space-y-3 md:hidden">
+        {(reservations ?? []).map((r) => {
+          const status = statusOf(r);
+          const channel = isChannelSource(r.source);
+          const faded = r.status === 'cancelled' || status.key === 'status.expired';
+          const nights = daysBetween(r.check_in, r.check_out);
+          return (
+            <li key={r.id} className={`rounded-2xl border border-linen bg-white p-4 shadow-card ${faded ? 'text-espresso/45' : 'text-espresso'}`}>
+              <div className="flex items-start justify-between gap-3">
+                <div className="flex min-w-0 items-start gap-2.5">
+                  <span
+                    aria-hidden
+                    className="mt-1 h-9 w-1.5 flex-none rounded-full"
+                    style={{ background: faded ? '#ddd3be' : SOURCE_COLORS[r.source].bg }}
+                  />
+                  <div className="min-w-0">
+                    <p className="truncate text-base font-semibold">{guestLabel(r, t)}</p>
+                    <p className="truncate text-sm text-espresso/70">{unitName.get(r.unit_id) ?? '—'}</p>
+                  </div>
+                </div>
+                <span className={`flex-none rounded-full px-2.5 py-1 text-xs font-semibold ${tones[status.tone]}`}>
+                  {t(status.key)}
+                </span>
+              </div>
+              <p className="tabular mt-2 text-sm">
+                <span className="font-semibold">{displayDate(r.check_in)}</span> → <span className="font-semibold">{displayDate(r.check_out)}</span>
+              </p>
+              <p className="tabular mt-0.5 text-sm text-espresso/70">
+                {nights} {t('stay.nights').toLowerCase()}
+                {!channel && ` · ${r.guests} ${t('stay.guests').toLowerCase()}`}
+                {r.total_cents > 0 && ` · ${formatMoney(r.total_cents, r.currency, lang)}`}
+              </p>
+              {r.paid_cents > 0 && (
+                <p className="mt-0.5 text-xs text-leaf">
+                  {t('pay.paidOnline')}: {formatMoney(r.paid_cents, r.currency, lang)}
+                </p>
+              )}
+              {r.guest_phone && (
+                <a href={`tel:${r.guest_phone.replace(/[^+\d]/g, '')}`} className="mt-2 flex min-h-8 items-center gap-1.5 text-sm text-espresso/70">
+                  <Phone size={13} aria-hidden className="flex-none text-espresso/40" />
+                  {r.guest_phone}
+                </a>
+              )}
+              <div className="mt-2 flex items-center justify-between gap-3 border-t border-linen/70 pt-1">
+                <span className="text-[10px] uppercase tracking-wide text-espresso/40">{sourceLabel(r.source, t)}</span>
+                <div className="flex items-center gap-5">
+                  <Link href={`${base}/${r.id}`} className="min-h-11 content-center text-sm font-semibold text-caramel">
+                    {t('bookings.edit')}
+                  </Link>
+                  {!channel &&
+                    (r.status === 'cancelled' ? (
+                      <form action={setStayReservationStatus.bind(null, r.id, 'confirmed')}>
+                        <button className="min-h-11 text-sm font-semibold text-leaf">{t('bookings.reconfirm')}</button>
+                      </form>
+                    ) : (
+                      <form action={setStayReservationStatus.bind(null, r.id, 'cancelled')}>
+                        <button className="min-h-11 text-sm font-semibold text-wine">{t('bookings.cancel')}</button>
+                      </form>
+                    ))}
+                </div>
+              </div>
+            </li>
+          );
+        })}
+        {(reservations ?? []).length === 0 && (
+          <li className="flex flex-col items-center gap-3 rounded-2xl border border-linen bg-white px-4 py-12 text-center text-sm text-espresso/50 shadow-card">
+            <span className="flex h-14 w-14 items-center justify-center rounded-full bg-sand">
+              <CalendarPlus size={24} aria-hidden className="text-caramel" />
+            </span>
+            <p>{showPast ? t('stay.list.empty.past') : t('stay.list.empty.upcoming')}</p>
+            {!showPast && (
+              <Link href="/stays/new" className="mt-1 rounded-full bg-espresso px-5 py-2.5 text-xs font-semibold text-cream">
+                {t('nav.stays.new')}
+              </Link>
+            )}
+          </li>
+        )}
+      </ul>
+
+      <div className="mt-4 hidden overflow-x-auto rounded-2xl border border-linen bg-white shadow-card md:block">
         <table className="w-full text-left text-sm text-espresso">
           <thead className="border-b border-linen bg-sand/50 text-xs font-semibold uppercase tracking-wider text-espresso/60">
             <tr>
