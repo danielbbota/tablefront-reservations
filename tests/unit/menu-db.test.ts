@@ -37,7 +37,8 @@ beforeAll(async () => {
   db = await migratedDatabase();
   await seedTenant(A, 'menu-a');
   await seedTenant(B, 'menu-b');
-});
+  // Starting the in-process database runs every migration: slow when the whole suite runs at once.
+}, 60_000);
 
 describe('migration 0010: menu', () => {
   it('a new dish is available, without photo, labels or translations', async () => {
