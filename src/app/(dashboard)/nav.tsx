@@ -19,6 +19,7 @@ import {
   UtensilsCrossed,
   Wallet,
   ChartColumn,
+  ShoppingBag,
   Contact,
   Ellipsis,
   X,
@@ -40,6 +41,7 @@ const ICONS = {
   students: GraduationCap,
   fees: Wallet,
   summary: ChartColumn,
+  orders: ShoppingBag,
   customers: Contact,
 } as const;
 

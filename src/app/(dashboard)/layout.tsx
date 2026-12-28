@@ -56,6 +56,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
             { href: '/', label: t('nav.bookings'), icon: 'list', primary: true },
             { href: '/bookings/new', label: t('nav.add'), icon: 'plus', primary: true },
             { href: '/customers', label: t('nav.customers'), icon: 'customers', primary: true },
+            { href: '/orders', label: t('nav.orders'), icon: 'orders' },
             { href: '/summary', label: t('nav.summary'), icon: 'summary' },
             { href: '/floor-plan', label: t('nav.floor'), icon: 'map' },
             { href: '/menu', label: t('nav.menu'), icon: 'menu' },

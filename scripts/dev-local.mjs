@@ -62,7 +62,11 @@ backend.route(async (req, url, res) => {
     <h2>Menu</h2>
     <p>O menu que o restaurante edita no painel TableFront.</p>
     <div data-tablefront-menu data-restaurant="${ids.restaurant}"${lang ? ` data-lang="${lang}"` : ''}></div>
-    <script src="${appUrl}/widget-menu.js" async></script>`
+    <script src="${appUrl}/widget-menu.js" async></script>
+    <h2>Encomendar</h2>
+    <p>Pedidos para levantar ou para entrega, a partir do mesmo menu.</p>
+    <div data-tablefront-orders data-restaurant="${ids.restaurant}"${lang ? ` data-lang="${lang}"` : ''}></div>
+    <script src="${appUrl}/widget-orders.js" async></script>`
         : ''
     }
   </main>
