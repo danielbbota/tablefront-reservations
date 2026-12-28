@@ -24,6 +24,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
           { href: '/stays/new', label: t('nav.stays.new'), icon: 'plus' },
           { href: '/stays/units', label: t('nav.stays.units'), icon: 'units' },
           { href: '/customers', label: t('nav.customers'), icon: 'customers' },
+          { href: '/summary', label: t('nav.summary'), icon: 'summary' },
           { href: '/settings', label: t('nav.settings'), icon: 'settings' },
         ]
       : type === 'classes'
@@ -46,14 +47,16 @@ export default async function DashboardLayout({ children }: { children: React.Re
             { href: '/services', label: t('nav.services'), icon: 'services' },
             { href: '/team', label: t('nav.team'), icon: 'team' },
             { href: '/customers', label: t('nav.customers'), icon: 'customers' },
+            { href: '/summary', label: t('nav.summary'), icon: 'summary' },
             { href: '/settings', label: t('nav.settings'), icon: 'settings' },
           ]
         : [
-            { href: '/day', label: t('nav.day'), icon: 'day' },
+            { href: '/day', label: t('nav.day'), icon: 'day', primary: true },
             { href: '/month', label: t('nav.month'), icon: 'month' },
-            { href: '/', label: t('nav.bookings'), icon: 'list' },
-            { href: '/bookings/new', label: t('nav.add'), icon: 'plus' },
-            { href: '/customers', label: t('nav.customers'), icon: 'customers' },
+            { href: '/', label: t('nav.bookings'), icon: 'list', primary: true },
+            { href: '/bookings/new', label: t('nav.add'), icon: 'plus', primary: true },
+            { href: '/customers', label: t('nav.customers'), icon: 'customers', primary: true },
+            { href: '/summary', label: t('nav.summary'), icon: 'summary' },
             { href: '/floor-plan', label: t('nav.floor'), icon: 'map' },
             { href: '/menu', label: t('nav.menu'), icon: 'menu' },
             { href: '/settings', label: t('nav.settings'), icon: 'settings' },
@@ -61,7 +64,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
   const name = restaurant?.name ?? 'TableFront';
 
   return (
-    <div className="min-h-dvh">
+    <div className="min-h-dvh overflow-x-clip">
       <header className="sticky top-0 z-40 border-b border-linen/80 bg-cream/80 pt-[env(safe-area-inset-top)] backdrop-blur-md">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-x-6 gap-y-2 py-2 pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] md:flex-wrap md:py-3">
           <div className="flex min-w-0 items-center gap-3">
@@ -97,7 +100,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
       <main className="mx-auto max-w-6xl py-6 pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] md:py-10">
         {children}
       </main>
-      <MobileNav items={items} />
+      <MobileNav items={items} moreLabel={t('nav.more')} />
       {/* On a phone the footer clears the fixed bottom bar. */}
       <footer className="mx-auto max-w-6xl px-4 pb-[calc(5.5rem+env(safe-area-inset-bottom))] text-xs text-espresso/40 md:pb-8">
         Powered by TableFront

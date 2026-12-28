@@ -74,13 +74,13 @@ export default async function MonthPage({ searchParams }: { searchParams: Promis
         </div>
       </div>
 
-      <div className="mt-6 overflow-x-auto">
-        <div className="min-w-[44rem] overflow-hidden rounded-2xl border border-linen bg-white shadow-card">
+      <div className="mt-6">
+        <div className="overflow-hidden rounded-2xl border border-linen bg-white shadow-card">
           <div className="grid grid-cols-7 border-b border-linen bg-sand/50">
             {weekdays.map((w) => (
               <span
                 key={w}
-                className="px-2 py-2.5 text-center text-[11px] font-semibold uppercase tracking-wider text-espresso/60"
+                className="px-0.5 py-2.5 text-center text-[10px] sm:px-2 sm:text-[11px] font-semibold uppercase tracking-wider text-espresso/60"
               >
                 <span className="sm:hidden">{w.slice(0, 3)}</span>
                 <span className="hidden sm:inline">{w}</span>
@@ -96,7 +96,7 @@ export default async function MonthPage({ searchParams }: { searchParams: Promis
                   key={d.date}
                   href={`/day?date=${d.date}`}
                   aria-current={isToday ? 'date' : undefined}
-                  className={`flex min-h-24 flex-col gap-1 border-b border-r border-linen/70 p-2 transition-colors hover:bg-sand/40 ${
+                  className={`flex min-h-[4.5rem] min-w-0 flex-col gap-0.5 border-b border-r border-linen/70 p-1 transition-colors sm:min-h-24 sm:gap-1 sm:p-2 hover:bg-sand/40 ${
                     d.inMonth ? '' : 'bg-sand/25'
                   } ${past || !d.inMonth ? 'text-espresso/60' : 'text-espresso'}`}
                 >
@@ -108,17 +108,21 @@ export default async function MonthPage({ searchParams }: { searchParams: Promis
                     {d.day}
                   </span>
                   {d.closed ? (
-                    <span className="mt-auto w-fit rounded-md bg-espresso/10 px-1.5 py-0.5 text-[11px] font-semibold text-espresso/55">
+                    <span className="mt-auto max-w-full truncate rounded-md bg-espresso/10 px-1 py-0.5 text-[9px] font-semibold text-espresso/55 sm:w-fit sm:px-1.5 sm:text-[11px]">
                       {t('day.closed')}
                     </span>
                   ) : (
                     d.services.map((s) => (
                       <span key={s.name} className="flex items-baseline justify-between gap-1 text-[11px] leading-tight">
                         <span className="truncate opacity-70">
-                          {t(s.name === 'lunch' ? 'service.lunch' : 'service.dinner')}
+                          <span className="sm:hidden">{t(s.name === 'lunch' ? 'service.lunch' : 'service.dinner').slice(0, 1)}</span>
+                          <span className="hidden sm:inline">{t(s.name === 'lunch' ? 'service.lunch' : 'service.dinner')}</span>
                         </span>
                         {s.closed ? (
-                          <span className="font-semibold opacity-60">{t('day.closed')}</span>
+                          <span className="font-semibold opacity-60">
+                            <span className="sm:hidden">×</span>
+                            <span className="hidden sm:inline">{t('day.closed')}</span>
+                          </span>
                         ) : (
                           <span className={`tabular font-semibold ${s.covers ? 'text-terracotta' : 'opacity-40'}`}>
                             {s.covers || '·'}
@@ -132,6 +136,16 @@ export default async function MonthPage({ searchParams }: { searchParams: Promis
             })}
           </div>
         </div>
+        <p className="mt-3 text-xs text-espresso/60 sm:hidden">
+          {(['lunch', 'dinner'] as const)
+            .map((n) => {
+              const name = t(n === 'lunch' ? 'service.lunch' : 'service.dinner');
+              return `${name.slice(0, 1)} = ${name}`;
+            })
+            .join(' · ')}
+          {' · × = '}
+          {t('day.closed')}
+        </p>
       </div>
     </div>
   );

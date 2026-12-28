@@ -11,8 +11,9 @@ import type { Customer, Restaurant } from '@/lib/types';
 /**
  * Back-office actions of the customer base. Everything goes through the
  * owner's cookie client, so RLS scopes it to the owner's own business.
- * Phone and email are not edited here: they come from the reservations.
  */
+
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 function fail(path: string, message: string): never {
   redirect(`${path}?error=${encodeURIComponent(message)}`);
@@ -43,6 +44,26 @@ export async function saveCustomer(formData: FormData) {
   const name = text(formData, 'name');
   if (!name || name.length > 120) fail(back, t('cust.err.name'));
   const level = asBlockLevel(formData.get('blockLevel'));
+
+  // A changed phone or email also moves to the customer's upcoming
+  // reservations (migration 0013), so reminders reach the new address.
+  const email = text(formData, 'email').toLowerCase();
+  const phone = text(formData, 'phone');
+  if (email && (!EMAIL_RE.test(email) || email.length > 200)) fail(back, t('cust.err.email'));
+  if (phone && (phone.length > 40 || phone.replace(/\D/g, '').length < 6)) fail(back, t('cust.err.phone'));
+  if (!email && !phone) fail(back, t('cust.err.contact'));
+  const { data: current } = await supabase.from('customers').select('email, phone').eq('id', id).maybeSingle<Pick<Customer, 'email' | 'phone'>>();
+  if (!current) redirect('/customers');
+  if (current.email !== email || current.phone !== phone) {
+    const { error: contactError } = await supabase.rpc('update_customer_contact', {
+      p_customer_id: id,
+      p_email: email,
+      p_phone: phone,
+    });
+    if (contactError) {
+      fail(back, contactError.message.includes('CUSTOMER_CONTACT_TAKEN') ? t('cust.err.taken') : t('cust.err.save'));
+    }
+  }
 
   const { data, error } = await supabase
     .from('customers')

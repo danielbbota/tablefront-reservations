@@ -304,7 +304,7 @@ export default async function SettingsPage({
           <CopyButton text={snippet} label={t('settings.copy')} copiedLabel={t('settings.copied')} />
         </div>
         <p className="mt-1 text-xs text-espresso/50">{t('settings.embedHint')}</p>
-        <pre className="mt-3 overflow-x-auto rounded-lg bg-espresso p-4 text-xs leading-relaxed text-cream">
+        <pre className="mt-3 whitespace-pre-wrap break-all rounded-lg md:overflow-x-auto md:whitespace-pre md:break-normal bg-espresso p-4 text-xs leading-relaxed text-cream">
           {snippet}
         </pre>
       </div>

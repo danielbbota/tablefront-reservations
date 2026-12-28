@@ -220,7 +220,57 @@ export default async function StudentsPage({
               </Link>
             ))}
           </div>
-          <div className="mt-2 overflow-x-auto rounded-2xl border border-linen bg-white shadow-card">
+          {/* Phones: one card per student, nothing to scroll sideways. */}
+          <ul className="mt-2 space-y-3 md:hidden">
+            {students.length === 0 && (
+              <li className="rounded-2xl border border-linen bg-white px-4 py-8 text-center text-sm text-espresso/60 shadow-card">
+                {t('fee.filter.none')}
+              </li>
+            )}
+            {students.map(({ s, h, ...r }) => (
+              <li key={s.id} className={`rounded-2xl border border-linen bg-white p-4 shadow-card ${s.active ? '' : 'opacity-60'}`}>
+                <div className="flex items-start justify-between gap-3">
+                  <p className="min-w-0 text-base font-semibold text-espresso">
+                    <Link href={`/classes/students/${s.id}`} className="[overflow-wrap:anywhere]">
+                      {s.name}
+                    </Link>
+                    {h && h.attended === 0 && (
+                      <span className="ml-2 rounded-md bg-leaf/15 px-1.5 py-0.5 text-xs font-semibold text-leaf">{t('cls.new')}</span>
+                    )}
+                    {!s.active && (
+                      <span className="ml-2 rounded-md bg-sand px-1.5 py-0.5 text-xs font-semibold text-espresso/70">
+                        {t('fee.student.inactive')}
+                      </span>
+                    )}
+                  </p>
+                  <div className="flex-none text-right text-sm">{feeCell({ s, h, ...r })}</div>
+                </div>
+                {s.phone && (
+                  <a href={`tel:${s.phone}`} className="mt-1 flex min-h-8 items-center gap-1.5 text-sm text-espresso/70">
+                    <Phone size={13} aria-hidden className="flex-none text-espresso/40" />
+                    {s.phone}
+                  </a>
+                )}
+                <dl className="mt-2 grid grid-cols-3 gap-2 border-t border-linen/70 pt-2.5 text-center">
+                  {[
+                    { k: t('cls.students.attended'), v: h?.attended ?? 0, bad: false },
+                    { k: t('cls.students.noShows'), v: h?.noShows ?? 0, bad: !!h?.noShows },
+                    { k: t('cls.students.upcoming'), v: h?.upcoming ?? 0, bad: false },
+                  ].map((x) => (
+                    <div key={x.k}>
+                      <dt className="text-[10px] font-semibold uppercase tracking-wide text-espresso/55">{x.k}</dt>
+                      <dd className={`tabular mt-0.5 text-base font-semibold ${x.bad ? 'text-wine' : 'text-espresso'}`}>{x.v}</dd>
+                    </div>
+                  ))}
+                </dl>
+                <p className="tabular mt-2 text-xs text-espresso/60">
+                  {t('cls.students.last')}: {day(h?.lastDate)} · {t('cls.students.next')}: {day(h?.nextDate)}
+                </p>
+              </li>
+            ))}
+          </ul>
+
+          <div className="mt-2 hidden overflow-x-auto rounded-2xl border border-linen bg-white shadow-card md:block">
             <table className="w-full min-w-[44rem] text-left text-sm">
               <thead className="border-b border-linen bg-sand/50 text-xs font-semibold uppercase tracking-wider text-espresso/70">
                 <tr>

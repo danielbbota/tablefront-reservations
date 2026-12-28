@@ -202,3 +202,54 @@ describe('erase_customer', () => {
     expect(row).toEqual({ guest_name: '—', guest_email: '', guest_phone: '', customer_id: null });
   });
 });
+
+describe('changing a customer\'s contact (migration 0013)', () => {
+  it('carries the new contact to upcoming reservations and leaves past ones alone', async () => {
+    const past = await booking(A.id, { email: 'move@example.test', phone: '914000001', date: '2025-06-01' });
+    const future = await booking(A.id, { email: 'move@example.test', phone: '914000001', date: '2099-06-01' });
+    await asRole(db, 'authenticated', A.owner, async () => {
+      await db.query(`select update_customer_contact($1, $2, $3)`, [past.customer_id, ' Moved@Example.test ', '+351 914 000 002']);
+    });
+    const c = await customer(past.customer_id);
+    expect(c.email).toBe('moved@example.test');
+    expect(c.phone).toBe('+351 914 000 002');
+    const rows = await all<{ id: string; guest_email: string; customer_id: string }>(
+      `select id, guest_email, customer_id from bookings where id = any($1::uuid[])`,
+      [[past.id, future.id]]
+    );
+    const byId = new Map(rows.map((r) => [r.id, r]));
+    expect(byId.get(future.id)).toMatchObject({ guest_email: 'moved@example.test', customer_id: past.customer_id });
+    expect(byId.get(past.id)).toMatchObject({ guest_email: 'move@example.test', customer_id: past.customer_id });
+
+    // The next online booking with the new email is the same customer.
+    expect((await booking(A.id, { email: 'moved@example.test' })).customer_id).toBe(past.customer_id);
+    // Saving the past booking again (same old contact) does not move it away.
+    const resaved = await one<{ customer_id: string }>(
+      `update bookings set guest_email = guest_email, guest_phone = guest_phone, notes = 'x' where id = $1 returning customer_id`,
+      [past.id]
+    );
+    expect(resaved.customer_id).toBe(past.customer_id);
+  });
+
+  it('refuses a contact another customer already has, an invalid one and an empty one', async () => {
+    const a = await booking(A.id, { email: 'taken-a@example.test' });
+    await booking(A.id, { email: 'taken-b@example.test', phone: '915000009' });
+    const taken = await pgError(() => db.query(`select update_customer_contact($1, 'taken-b@example.test', '')`, [a.customer_id]));
+    expect(taken.message).toContain('CUSTOMER_CONTACT_TAKEN');
+    const takenPhone = await pgError(() => db.query(`select update_customer_contact($1, 'taken-a@example.test', '+351 915 000 009')`, [a.customer_id]));
+    expect(takenPhone.message).toContain('CUSTOMER_CONTACT_TAKEN');
+    const invalid = await pgError(() => db.query(`select update_customer_contact($1, 'not-an-email', '')`, [a.customer_id]));
+    expect(invalid.message).toContain('CUSTOMER_CONTACT_INVALID');
+    const empty = await pgError(() => db.query(`select update_customer_contact($1, '', '')`, [a.customer_id]));
+    expect(empty.message).toContain('CUSTOMER_CONTACT_REQUIRED');
+  });
+
+  it('cannot touch another business\'s customer', async () => {
+    const theirs = await booking(B.id, { email: 'contact-b@example.test' });
+    await asRole(db, 'authenticated', A.owner, async () => {
+      const err = await pgError(() => db.query(`select update_customer_contact($1, 'hijack@example.test', '')`, [theirs.customer_id]));
+      expect(err.message).toContain('CUSTOMER_NOT_FOUND');
+    });
+    expect((await customer(theirs.customer_id)).email).toBe('contact-b@example.test');
+  });
+});

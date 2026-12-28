@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { ArrowLeft, EyeOff, Mail, Phone } from 'lucide-react';
+import { ArrowLeft, Info, Mail, Phone } from 'lucide-react';
 import CustomerMarks from '@/components/customer-marks';
 import { eraseCustomer, saveCustomer } from '@/app/customers-actions';
 import { UUID_RE } from '@/lib/appointments/data';
@@ -164,7 +164,7 @@ export default async function CustomerPage({
             <div className="border-b border-linen px-5 py-3.5">
               <h2 className="font-serif text-lg font-semibold text-espresso">{t('cust.details')}</h2>
               <p className="mt-0.5 flex items-start gap-1.5 text-xs text-espresso/60">
-                <EyeOff size={13} aria-hidden className="mt-0.5 shrink-0" />
+                <Info size={13} aria-hidden className="mt-0.5 shrink-0" />
                 {t('cust.contactHint')}
               </p>
             </div>
@@ -173,6 +173,16 @@ export default async function CustomerPage({
               <div>
                 <label htmlFor="name" className={label}>{t('common.name')}</label>
                 <input id="name" name="name" required maxLength={120} defaultValue={customer.name} autoComplete="off" className={input} />
+              </div>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div>
+                  <label htmlFor="phone" className={label}>{t('cust.phone')}</label>
+                  <input id="phone" name="phone" type="tel" maxLength={40} defaultValue={customer.phone} autoComplete="off" className={input} />
+                </div>
+                <div>
+                  <label htmlFor="email" className={label}>{t('cust.email')}</label>
+                  <input id="email" name="email" type="email" maxLength={200} defaultValue={customer.email} autoComplete="off" className={input} />
+                </div>
               </div>
               <label className="flex min-h-11 cursor-pointer items-center gap-3 text-sm font-medium text-espresso">
                 <input type="checkbox" name="vip" defaultChecked={customer.vip} className="h-5 w-5 accent-[var(--tf-caramel)]" />
