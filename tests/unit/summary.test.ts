@@ -116,8 +116,12 @@ describe('csv', () => {
   });
   it('defuses cells a spreadsheet would run as a formula', () => {
     expect(csvCell('=HYPERLINK("http://x")')).toBe(`"'=HYPERLINK(""http://x"")"`);
-    expect(csvCell('+351 912 345 678')).toBe(`"'+351 912 345 678"`);
+    expect(csvCell('+1+cmd|x')).toBe(`"'+1+cmd|x"`);
+    expect(csvCell('-2+3')).toBe(`"'-2+3"`);
     expect(csvCell('@cmd')).toBe(`"'@cmd"`);
+  });
+  it('leaves an international phone number as it is', () => {
+    expect(csvCell('+351 912 345 678')).toBe('"+351 912 345 678"');
   });
   it('writes a header, one line per row, semicolons and a BOM', () => {
     expect(toCsv(['a', 'b'], [[1, 'x;y']])).toBe('\uFEFF"a";"b"\r\n"1";"x;y"\r\n');

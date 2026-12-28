@@ -69,7 +69,7 @@ export default function Nav({ items }: { items: NavItem[] }) {
             key={href}
             href={href}
             aria-current={active ? 'page' : undefined}
-            className={`flex min-h-11 items-center gap-2 rounded-full px-4 py-2 text-sm font-medium transition-colors ${
+            className={`flex min-h-11 items-center gap-1.5 rounded-full px-3 py-2 text-sm font-medium transition-colors ${
               active
                 ? 'bg-espresso text-cream shadow-card'
                 : 'text-espresso/65 hover:bg-sand hover:text-espresso'

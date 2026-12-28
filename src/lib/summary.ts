@@ -193,7 +193,8 @@ export function summarizeStays(rows: StayRow[], unitIds: string[], from: string,
 /** One CSV cell: quoted, and never starting a spreadsheet formula. */
 export function csvCell(value: unknown): string {
   let s = value == null ? '' : String(value);
-  if (/^[=+\-@\t\r]/.test(s)) s = `'${s}`;
+  // A phone number ("+351 912 345 678") starts with + but can run nothing.
+  if (/^[=+\-@\t\r]/.test(s) && !/^\+[\d\s().-]+$/.test(s)) s = `'${s}`;
   return `"${s.replace(/"/g, '""')}"`;
 }
 
