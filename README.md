@@ -108,6 +108,24 @@ Connect enabled, and a Connect webhook to `/api/stripe/webhook` for
 `checkout.session.expired` and `account.updated`, with its signing secret in
 `STRIPE_WEBHOOK_SECRET`.
 
+### Online orders (restaurants)
+
+Pick-up and delivery from the menu the owner already keeps (migration 0014).
+The owner switches orders on in **Orders → Order settings** and sets the
+preparation time, delivery fee, minimum and delivery area. The website embeds:
+
+```html
+<div data-tablefront-orders data-restaurant="RESTAURANT_ID"></div>
+<script src="https://app.tablesfront.com/widget-orders.js" async></script>
+```
+
+Times follow the opening hours and closed days, every 15 minutes, never sooner
+than the preparation time. Prices and totals are worked out in the database
+(`create_widget_order`), never taken from the browser. The customer pays at the
+restaurant or at the door: there is no online payment for orders. The owner
+moves each order along in `/orders` (accept, ready, picked up / delivered, or
+cancel); the customer gets an email when it is accepted, ready or cancelled.
+
 ## Running it locally without Supabase
 
 ```bash
