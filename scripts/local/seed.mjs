@@ -195,6 +195,29 @@ export async function seedDemo(db) {
   });
   await dish(sobremesas, 1, 'Tarte de alfarroba', 'Com gelado de figo.', 600, { allergens: ['gluten', 'eggs', 'milk'], available: false });
 
+  // Online orders: pick-up and delivery switched on, with a few orders in each state.
+  await db.query(
+    `update restaurants set orders_enabled = true, orders_delivery = true, orders_delivery_fee_cents = 250,
+       orders_delivery_min_cents = 1500, orders_delivery_area = 'Quarteira e Vilamoura' where id = $1`,
+    [restaurant]
+  );
+  const dishId = async (name) => (await one(`select id from menu_items where restaurant_id = $1 and name = $2`, [restaurant, name])).id;
+  const order = async (type, time, guest, lines, extra = {}) => {
+    const items = [];
+    for (const [name, qty] of lines) items.push({ id: await dishId(name), qty });
+    const row = await one(
+      `select id from create_widget_order($1, $2, $3, $4, $5, $6, $7, 'pt', $8, $9, $10::jsonb)`,
+      [restaurant, type, day(0), time, guest.name, guest.phone, guest.email, extra.address ?? null, extra.notes ?? null, JSON.stringify(items)]
+    );
+    if (extra.status) await db.query(`update orders set status = $2 where id = $1`, [row.id, extra.status]);
+  };
+  await order('pickup', '13:00', { name: 'Helena Costa', phone: '+351 912 345 678', email: 'helena.costa@example.test' },
+    [['Amêijoas à Bulhão Pato', 1], ['Queijo de cabra gratinado', 2]], { status: 'completed' });
+  await order('pickup', '19:30', { name: 'Miguel Santos', phone: '+351 936 111 222', email: 'miguel.santos@example.test' },
+    [['Amêijoas à Bulhão Pato', 2]], { status: 'accepted', notes: 'Sem coentros, por favor.' });
+  await order('delivery', '20:00', { name: 'Sofia Martins', phone: '+351 965 333 444', email: 'sofia.martins@example.test' },
+    [['Queijo de cabra gratinado', 1], ['Amêijoas à Bulhão Pato', 1]], { address: 'Rua da Alegria 12, 2.º Esq., Quarteira' });
+
   // --- Stays -----------------------------------------------------------------
   const stays = await business('Casa do Mar', 'casa-do-mar', 'stays', DEMO_LOGINS.stays);
   const unit = async (name, guests, price, cleaning, minNights, description, sort) =>

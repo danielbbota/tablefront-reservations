@@ -763,7 +763,7 @@
           if (!result.ok) {
             var code = result.data && result.data.code;
             // A blocked customer gets the restaurant's own "contact us" sentence.
-            serverError = (code && t.err[code]) || (code === 'CONTACT_US' && result.data.error) || t.err.generic;
+            serverError = (code && t.err[code]) || (code === 'CONTACT_BUSINESS' && result.data.error) || t.err.generic;
             if (code === 'ORDER_TIME_UNAVAILABLE' || code === 'ORDER_ITEM_UNAVAILABLE') return reload();
             render();
             return;
