@@ -130,10 +130,11 @@ export default async function DayPage({
   const weekDays = Array.from({ length: 7 }, (_, i) => {
     const d = addDays(weekStart, i);
     const [y, m, dd] = d.split('-').map(Number);
-    const label = new Date(Date.UTC(y, m - 1, dd)).toLocaleDateString(LOCALE[lang], {
-      weekday: 'short',
-      timeZone: 'UTC',
-    });
+    const label = new Date(Date.UTC(y, m - 1, dd))
+      .toLocaleDateString(LOCALE[lang], { weekday: 'short', timeZone: 'UTC' })
+      // pt-PT "short" is still "segunda"; three letters fit seven across a phone.
+      .replace('.', '')
+      .slice(0, 3);
     return { date: d, label, day: dd, count: weekCounts.get(d) ?? 0 };
   });
 

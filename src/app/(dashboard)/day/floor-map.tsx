@@ -24,6 +24,7 @@ import { assignBookingTable, createWalkIn, seatWalkIn } from '@/app/floor-action
 import { setServiceStatus } from '@/app/actions';
 import { adjustBooking } from '@/app/service-actions';
 import { FLOOR_H, FLOOR_W, type ServiceStatus } from '@/lib/types';
+import { fitBox } from '@/lib/floor-fit';
 
 export type MapZone = {
   id: string;
@@ -602,10 +603,10 @@ export default function FloorMap({
 
               <div className="mt-3 overflow-x-auto rounded-2xl border border-linen bg-white p-3 shadow-card">
                 <svg
-                  viewBox={`0 0 ${FLOOR_W} ${FLOOR_H}`}
-                  className="h-auto w-full min-w-140 touch-none select-none rounded-xl"
+                  viewBox={fitBox(zone)}
+                  className="h-auto w-full touch-none select-none rounded-xl md:min-w-140"
                 >
-                  <rect width={FLOOR_W} height={FLOOR_H} fill="#faf7ee" />
+                  <rect x={-FLOOR_W} y={-FLOOR_H} width={FLOOR_W * 3} height={FLOOR_H * 3} fill="#faf7ee" />
 
                   {zone.elements.map((el) => (
                     <g

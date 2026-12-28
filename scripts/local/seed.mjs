@@ -91,6 +91,32 @@ export async function seedDemo(db) {
     hours: HOURS('12:00', '23:30'),
   });
   await db.query(`update restaurants set last_booking_minutes = 90 where id = $1`, [restaurant]);
+
+  // A small room drawn in the left half of the canvas, as owners tend to do.
+  const { rows: [zone] } = await db.query(
+    `insert into floor_zones (restaurant_id, name, sort) values ($1, 'Interior', 0) returning id`,
+    [restaurant]
+  );
+  const tables = [
+    ['1', 2, 300, 60], ['2', 2, 300, 110], ['3', 2, 130, 60], ['4', 2, 130, 110], ['5', 4, 300, 200, 50, 80],
+    ['6', 2, 290, 330], ['7', 2, 290, 380], ['8', 2, 130, 440], ['9', 2, 130, 490], ['11', 2, 270, 470],
+    ['12', 2, 220, 470], ['13', 2, 215, 560], ['14', 2, 265, 560], ['15', 4, 400, 470, 80, 40], ['16', 2, 400, 560],
+  ];
+  for (const [name, seats, x, y, w = 40, h = 40] of tables) {
+    await db.query(
+      `insert into floor_tables (restaurant_id, zone_id, name, seats, shape, x, y, w, h) values ($1, $2, $3, $4, 'rect', $5, $6, $7, $8)`,
+      [restaurant, zone.id, name, seats, x, y, w, h]
+    );
+  }
+  for (const [kind, label, x, y, w, h] of [
+    ['wall', null, 80, 30, 500, 8], ['wall', null, 80, 30, 8, 600], ['wall', null, 80, 400, 150, 8],
+    ['bar', 'Balcão', 380, 380, 280, 50], ['label', 'Cozinha', 470, 250, 100, 30],
+  ]) {
+    await db.query(
+      `insert into floor_elements (restaurant_id, zone_id, kind, label, x, y, w, h) values ($1, $2, $3, $4, $5, $6, $7, $8)`,
+      [restaurant, zone.id, kind, label, x, y, w, h]
+    );
+  }
   const table = (name, phone, email, party, offset, time, extra = {}) =>
     db.query(
       `insert into bookings (restaurant_id, guest_name, guest_phone, guest_email, party_size, date, time_slot, source, notes, service_status, reconfirmed_at)

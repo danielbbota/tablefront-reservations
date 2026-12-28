@@ -270,5 +270,37 @@ html {
 @media (max-width: 767px) {
   .tf-date-text {
     font-size: 1rem;
+    gap: 0.25rem;
+    padding: 0 0.625rem;
+  }
+  .tf-date-text > span {
+    min-width: 0;
+    overflow: hidden;
+  }
+  .tf-date-text[data-empty] > span {
+    letter-spacing: -0.06em;
+  }
+  /* A phone column is narrower than the field's desktop minimum: without
+     this the field pushes its card, and the whole page, wider than the
+     screen. iOS also gives native date and time fields a width of their own. */
+  .tf-date {
+    max-width: 100%;
+  }
+  .tf-date > input {
+    min-width: 0;
+  }
+  input[type="date"],
+  input[type="time"] {
+    min-width: 0;
+    max-width: 100%;
+    -webkit-appearance: none;
+    appearance: none;
+  }
+  input[type="time"]::-webkit-date-and-time-value {
+    text-align: left;
+  }
+  /* Two fields side by side share the row evenly, whatever is inside. */
+  .grid > * {
+    min-width: 0;
   }
 }

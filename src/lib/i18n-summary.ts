@@ -3,6 +3,7 @@
  * (/summary). Group classes have their own summary (sum.* in i18n-classes).
  */
 const en = {
+  'nav.more': 'More',
   'nav.summary': 'Summary',
   'biz.title': 'Month summary',
   'biz.subtitle': 'How the month went: reservations, no-shows, customers and where they came from.',
@@ -52,6 +53,7 @@ const en = {
 };
 
 const pt: typeof en = {
+  'nav.more': 'Mais',
   'nav.summary': 'Resumo',
   'biz.title': 'Resumo do mês',
   'biz.subtitle': 'Como correu o mês: reservas, faltas, clientes e de onde vieram.',
@@ -101,6 +103,7 @@ const pt: typeof en = {
 };
 
 const de: typeof en = {
+  'nav.more': 'Mehr',
   'nav.summary': 'Übersicht',
   'biz.title': 'Monatsübersicht',
   'biz.subtitle': 'So lief der Monat: Reservierungen, Nichterscheinen, Kunden und woher sie kamen.',
@@ -150,6 +153,7 @@ const de: typeof en = {
 };
 
 const fr: typeof en = {
+  'nav.more': 'Plus',
   'nav.summary': 'Bilan',
   'biz.title': 'Bilan du mois',
   'biz.subtitle': "Comment s'est passé le mois : réservations, absences, clients et leur provenance.",
