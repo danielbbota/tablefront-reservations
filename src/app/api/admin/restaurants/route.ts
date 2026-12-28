@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createAdminClient } from '@/lib/supabase/admin';
+import { toSlug } from '@/lib/slug';
 import { BUSINESS_TYPES, type BusinessType, type OperatingHours } from '@/lib/types';
 
 const DEFAULT_HOURS: OperatingHours = {
@@ -36,11 +37,7 @@ export async function POST(req: NextRequest) {
   if (!body) return NextResponse.json({ error: 'Invalid JSON' }, { status: 400 });
 
   const name = String(body.name ?? '').trim();
-  const slug = String(body.slug ?? '')
-    .trim()
-    .toLowerCase()
-    .replace(/[^a-z0-9-]+/g, '-')
-    .replace(/^-+|-+$/g, '');
+  const slug = toSlug(String(body.slug ?? ''));
   const timezone = String(body.timezone ?? 'Europe/Lisbon').trim();
   const language = ['en', 'pt', 'de', 'fr'].includes(String(body.language))
     ? String(body.language)
