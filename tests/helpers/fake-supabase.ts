@@ -202,7 +202,7 @@ export class FakeDb {
       case 'floor_elements':
         return { id: randomUUID(), created_at: now, ...row };
       case 'closures':
-        return { id: randomUUID(), service: 'all', note: null, created_at: now, ...row };
+        return { id: randomUUID(), service: 'all', note: null, online_only: false, created_at: now, ...row };
       default:
         return row;
     }

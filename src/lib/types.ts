@@ -18,6 +18,11 @@ export type Closure = {
   end_date: string; // YYYY-MM-DD, inclusive
   service: 'all' | ServiceName;
   note: string | null;
+  /**
+   * Only online booking stops (migration 0015): the restaurant is open and the
+   * team still books by hand. Absent on a database that has not run it.
+   */
+  online_only?: boolean;
 };
 
 /** Keyed by day of week: "0" = Sunday … "6" = Saturday */

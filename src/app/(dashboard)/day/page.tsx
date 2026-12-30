@@ -1,15 +1,17 @@
 import Link from 'next/link';
-import { BadgeCheck, CalendarX2, ChevronLeft, ChevronRight, Minus, Pencil, Plus, StickyNote } from 'lucide-react';
+import { BadgeCheck, CalendarX2, ChevronLeft, ChevronRight, Globe, Minus, Pencil, Plus, StickyNote } from 'lucide-react';
 import { createServerSupabase } from '@/lib/supabase/server';
 import { leaveIfNotRestaurant } from '@/lib/business';
 import { setServiceStatus } from '@/app/actions';
-import { adjustBooking } from '@/app/service-actions';
+import { adjustBooking, setOnlineBookings } from '@/app/service-actions';
 import { priorVisits } from '@/lib/service';
 import { customerMarks } from '@/components/customer-marks';
 import {
   closuresOn,
   isClosed,
   normalizeSlot,
+  onlineServices,
+  realClosures,
   nowInTimezone,
   resolveMaxCovers,
   slotsForDate,
@@ -121,7 +123,9 @@ export default async function DayPage({
       .returns<Closure[]>(),
   ]);
   void mode;
-  const closures = closureRows ?? [];
+  // Real closures shape the day; online stops only switch the widget off.
+  const closures = realClosures(closureRows ?? []);
+  const online = date >= today ? onlineServices(restaurant, date, closureRows ?? []) : [];
 
   const weekCounts = new Map<string, number>();
   for (const r of weekRows ?? []) {
@@ -389,6 +393,40 @@ export default async function DayPage({
           <CalendarX2 size={15} aria-hidden className="flex-none" />
           {closedNotes.join(' · ')}
         </p>
+      )}
+
+      {online.length > 0 && (
+        <div className="mt-4 flex flex-wrap items-center gap-2" role="group" aria-label={t('online.title')}>
+          <span className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-espresso/50">
+            <Globe size={13} aria-hidden />
+            {t('online.title')}
+          </span>
+          {online.map((s) => {
+            const service = t(s.name === 'lunch' ? 'service.lunch' : 'service.dinner');
+            return (
+              <form key={s.name} action={setOnlineBookings.bind(null, date, s.name, s.stopped)}>
+                <button
+                  aria-pressed={s.stopped}
+                  title={t(s.stopped ? 'online.reopenHint' : 'online.stopHint')}
+                  className={`flex min-h-11 items-center gap-2 rounded-full border px-4 py-2 text-xs font-semibold transition active:scale-95 ${
+                    s.stopped
+                      ? 'border-wine bg-wine text-cream hover:bg-wine/90'
+                      : 'border-linen bg-white text-espresso/70 hover:border-wine hover:text-wine'
+                  }`}
+                >
+                  <span
+                    aria-hidden
+                    className={`h-2 w-2 flex-none rounded-full ${s.stopped ? 'bg-cream' : 'bg-leaf'}`}
+                  />
+                  {t(s.stopped ? 'online.stopped' : 'online.open', { service })}
+                  <span className={s.stopped ? 'font-medium underline underline-offset-2' : 'font-medium text-wine'}>
+                    {t(s.stopped ? 'online.reopen' : 'online.stop')}
+                  </span>
+                </button>
+              </form>
+            );
+          })}
+        </div>
       )}
 
       {hasFloor && (

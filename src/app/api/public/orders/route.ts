@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createAdminClient } from '@/lib/supabase/admin';
-import { nowInTimezone } from '@/lib/availability';
+import { nowInTimezone, realClosures } from '@/lib/availability';
 import { CORS_HEADERS, corsJson, corsPreflight } from '@/lib/cors';
 import { contactUsResponse, isCustomerBlocked } from '@/lib/customers';
 import { asLang, LOCALE } from '@/lib/i18n';
@@ -49,7 +49,8 @@ async function closuresFor(supabase: ReturnType<typeof createAdminClient>, resta
     .lte('start_date', to)
     .gte('end_date', from)
     .returns<Closure[]>();
-  return data ?? [];
+  // A stop on online table bookings does not close the kitchen.
+  return realClosures(data ?? []);
 }
 
 /**

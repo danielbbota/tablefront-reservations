@@ -5,7 +5,7 @@ import { redirect } from 'next/navigation';
 import { createServerSupabase } from '@/lib/supabase/server';
 import { normalizeSlot, toHHMM, toMinutes } from '@/lib/availability';
 import { asLang, getT } from '@/lib/i18n';
-import type { Booking, Restaurant } from '@/lib/types';
+import type { Booking, Restaurant, ServiceName } from '@/lib/types';
 
 /**
  * Service tools for the restaurant dashboard: one-tap edits on the day view
@@ -72,4 +72,35 @@ export async function deleteClosure(closureId: string) {
   await supabase.from('closures').delete().eq('id', closureId); // RLS: own restaurant only
   revalidatePath('/settings');
   redirect('/settings?saved=1#closures');
+}
+
+/**
+ * Day view: stop (or reopen) online booking for lunch or dinner of one date,
+ * for example when the service is full. The team can still book by hand.
+ */
+export async function setOnlineBookings(date: string, service: ServiceName, open: boolean): Promise<void> {
+  if (!DATE_RE.test(date) || (service !== 'lunch' && service !== 'dinner')) return;
+  const supabase = await createServerSupabase();
+  const { data: restaurant } = await supabase.from('restaurants').select('*').single<Restaurant>();
+  if (!restaurant) redirect('/login');
+
+  // Reopening removes every stop for that service; stopping starts clean too,
+  // so two taps never leave two rows. RLS: own restaurant only.
+  await supabase
+    .from('closures')
+    .delete()
+    .eq('online_only', true)
+    .eq('start_date', date)
+    .eq('end_date', date)
+    .eq('service', service);
+  if (!open) {
+    const { error } = await supabase
+      .from('closures')
+      .insert({ restaurant_id: restaurant.id, start_date: date, end_date: date, service, online_only: true });
+    if (error) {
+      const t = getT(asLang(restaurant.language));
+      redirect(`/day?date=${date}&error=${encodeURIComponent(t('online.err'))}`);
+    }
+  }
+  revalidatePath('/day');
 }
