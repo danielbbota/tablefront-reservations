@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { createServerSupabase } from '@/lib/supabase/server';
 import { leaveIfNotRestaurant } from '@/lib/business';
-import { nowInTimezone } from '@/lib/availability';
+import { nowInTimezone, realClosures } from '@/lib/availability';
 import { asLang, getT, LOCALE, type TKey } from '@/lib/i18n';
 import { monthGrid, monthGridRange, shiftMonth } from '@/lib/service';
 import type { Booking, Closure, Restaurant } from '@/lib/types';
@@ -34,7 +34,7 @@ export default async function MonthPage({ searchParams }: { searchParams: Promis
     supabase.from('closures').select('*').lte('start_date', last).gte('end_date', first).returns<Closure[]>(),
   ]);
 
-  const days = monthGrid(restaurant, month, bookings ?? [], closures ?? []);
+  const days = monthGrid(restaurant, month, bookings ?? [], realClosures(closures ?? []));
   const inMonth = (bookings ?? []).filter((b) => b.date >= monthStart && b.date <= monthEnd);
   const totalCovers = inMonth.reduce((s, b) => s + b.party_size, 0);
 

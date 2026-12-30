@@ -5,7 +5,7 @@ import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { NextRequest } from 'next/server';
 import { FakeDb, type Row } from '../helpers/fake-supabase';
-import type { Booking, Restaurant } from '@/lib/types';
+import type { Booking, Closure, Restaurant } from '@/lib/types';
 
 const db = new FakeDb();
 let currentUserId: string | null = null;
@@ -38,7 +38,9 @@ vi.mock('resend', () => ({
 const { POST: postBooking } = await import('@/app/api/public/bookings/route');
 const { GET: getAvailability } = await import('@/app/api/public/availability/route');
 const { saveSettings, setServiceStatus } = await import('@/app/actions');
-const { addClosure, adjustBooking, deleteClosure } = await import('@/app/service-actions');
+const { addClosure, adjustBooking, deleteClosure, setOnlineBookings } = await import('@/app/service-actions');
+const { onlineServices, realClosures, slotsForDate } = await import('@/lib/availability');
+const { monthGrid } = await import('@/lib/service');
 const { sendGuestReminder } = await import('@/lib/email');
 const { reconfirmByToken } = await import('@/lib/reconfirm');
 
@@ -259,6 +261,82 @@ describe('closed dates', () => {
     await redirectOf(() => deleteClosure(id));
     expect(db.tables.closures).toHaveLength(0);
     expect((await slotsOn(A.id, XMAS)).length).toBeGreaterThan(0);
+  });
+});
+
+describe('online bookings closed for one service from the day view', () => {
+  const closures = () => db.tables.closures as unknown as Closure[];
+  const restaurantA = () => A as unknown as Restaurant;
+
+  it('closing dinner takes the dinner times off the widget and leaves lunch', async () => {
+    await setOnlineBookings(FRIDAY, 'dinner', false);
+    expect(db.tables.closures).toHaveLength(1);
+    expect(db.tables.closures[0]).toMatchObject({
+      restaurant_id: A.id, start_date: FRIDAY, end_date: FRIDAY, service: 'dinner', online_only: true,
+    });
+    const slots = await slotsOn(A.id, FRIDAY);
+    expect(slots).toContain('13:00');
+    expect(slots.at(-1)).toBe('16:30');
+    expect((await book(A.id, FRIDAY, '13:00')).status).toBe(201);
+    expect((await book(A.id, FRIDAY, '20:00')).status).toBe(400);
+  });
+  it('closing lunch leaves dinner bookable', async () => {
+    await setOnlineBookings(FRIDAY, 'lunch', false);
+    const slots = await slotsOn(A.id, FRIDAY);
+    expect(slots[0]).toBe('17:00');
+    expect((await book(A.id, FRIDAY, '20:00')).status).toBe(201);
+  });
+  it('only that date and only that restaurant', async () => {
+    await setOnlineBookings(FRIDAY, 'dinner', false);
+    expect(await slotsOn(A.id, '2026-12-12')).toContain('20:00');
+    expect(await slotsOn(B.id, FRIDAY)).toContain('20:00');
+  });
+  it('reopening brings the times back; a second tap never leaves two rows', async () => {
+    await setOnlineBookings(FRIDAY, 'dinner', false);
+    await setOnlineBookings(FRIDAY, 'dinner', false);
+    expect(db.tables.closures).toHaveLength(1);
+    await setOnlineBookings(FRIDAY, 'dinner', true);
+    expect(db.tables.closures).toHaveLength(0);
+    expect(await slotsOn(A.id, FRIDAY)).toContain('20:00');
+  });
+  it('another owner cannot reopen it', async () => {
+    await setOnlineBookings(FRIDAY, 'dinner', false);
+    currentUserId = ownerB.id as string;
+    await setOnlineBookings(FRIDAY, 'dinner', true);
+    expect(db.tables.closures.filter((c) => c.restaurant_id === A.id)).toHaveLength(1);
+  });
+  it('reopening does not remove a real closed date', async () => {
+    await redirectOf(() => addClosure(form({ start: FRIDAY, end: FRIDAY, service: 'dinner' })));
+    await setOnlineBookings(FRIDAY, 'dinner', true);
+    expect(db.tables.closures).toHaveLength(1);
+  });
+  it('ignores a bad date or service', async () => {
+    await setOnlineBookings('tomorrow', 'dinner', false);
+    await setOnlineBookings(FRIDAY, 'all' as never, false);
+    expect(db.tables.closures).toHaveLength(0);
+  });
+  it('the restaurant itself stays open: day view slots, month view and the closed dates list', async () => {
+    await setOnlineBookings(FRIDAY, 'dinner', false);
+    expect(realClosures(closures())).toHaveLength(0);
+    expect(slotsForDate(restaurantA(), FRIDAY, realClosures(closures()))).toContain('20:00');
+    const friday = monthGrid(restaurantA(), '2026-12', [], realClosures(closures())).find((d) => d.date === FRIDAY)!;
+    expect(friday.closed).toBe(false);
+    expect(friday.services.every((s) => !s.closed)).toBe(true);
+  });
+  it('the day view offers a switch per service and knows which one is closed online', async () => {
+    expect(onlineServices(restaurantA(), FRIDAY, closures())).toEqual([
+      { name: 'lunch', stopped: false },
+      { name: 'dinner', stopped: false },
+    ]);
+    await setOnlineBookings(FRIDAY, 'dinner', false);
+    expect(onlineServices(restaurantA(), FRIDAY, closures())).toEqual([
+      { name: 'lunch', stopped: false },
+      { name: 'dinner', stopped: true },
+    ]);
+  });
+  it('no switch for a service that is really closed that day', async () => {
+    await redirectOf(() => addClosure(form({ start: FRIDAY, end: FRIDAY, service: 'lunch' })));
+    expect(onlineServices(restaurantA(), FRIDAY, closures())).toEqual([{ name: 'dinner', stopped: false }]);
   });
 });
 

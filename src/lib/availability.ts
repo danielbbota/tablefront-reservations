@@ -72,6 +72,31 @@ export function isClosed(closures: Closure[], date: string, service?: ServiceNam
   );
 }
 
+/**
+ * Closures that really close the restaurant. The others (`online_only`) only
+ * stop the widget: the day view, the month view and orders must not see them.
+ */
+export function realClosures(closures: Closure[]): Closure[] {
+  return closures.filter((c) => !c.online_only);
+}
+
+/**
+ * The services of a date that guests could book online (ignoring any online
+ * stop), each with whether online booking is stopped for it right now.
+ */
+export function onlineServices(
+  restaurant: Restaurant,
+  date: string,
+  closures: Closure[]
+): { name: ServiceName; stopped: boolean }[] {
+  const hours = restaurant.operating_hours[String(dayOfWeek(date))];
+  const open = new Set(slotsForDate(restaurant, date, realClosures(closures)).map((time) => serviceOf(hours, time)));
+  const stops = closures.filter((c) => c.online_only);
+  return (['lunch', 'dinner'] as ServiceName[])
+    .filter((name) => open.has(name))
+    .map((name) => ({ name, stopped: isClosed(stops, date, name) }));
+}
+
 /** Closures that touch a date at all (whole day or one service). */
 export function closuresOn(closures: Closure[], date: string): Closure[] {
   return closures.filter((c) => c.start_date <= date && date <= c.end_date);

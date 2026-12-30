@@ -3,7 +3,7 @@ import { createServerSupabase } from '@/lib/supabase/server';
 import CopyButton from '@/components/copy-button';
 import { saveSettings } from '@/app/actions';
 import { addClosure, deleteClosure } from '@/app/service-actions';
-import { nowInTimezone } from '@/lib/availability';
+import { nowInTimezone, realClosures } from '@/lib/availability';
 import { asLang, getT, LANGS, LOCALE, type TKey } from '@/lib/i18n';
 import { businessTypeOf, type CapacityRule, type Closure, type Restaurant } from '@/lib/types';
 import VerticalSettings from './vertical-settings';
@@ -42,12 +42,14 @@ export default async function SettingsPage({
 
   // Closed dates that are not over yet. No rows on a database without migration 0009.
   const today = nowInTimezone(restaurant.timezone).date;
-  const { data: closures } = await supabase
+  // Online stops of one service are managed on the day view, not listed here.
+  const { data: closureRows } = await supabase
     .from('closures')
     .select('*')
     .gte('end_date', today)
     .order('start_date', { ascending: true })
     .returns<Closure[]>();
+  const closures = realClosures(closureRows ?? []);
   const fmtDate = (date: string) => {
     const [y, m, d] = date.split('-').map(Number);
     return new Date(Date.UTC(y, m - 1, d)).toLocaleDateString(LOCALE[lang], {
